@@ -379,8 +379,8 @@ node scripts/seed-production.cjs</pre>
         <ul style="margin: 2px 0 0 14px; font-size: 7.5pt;">
           <li>All SQL Tables: <code class="inline">User</code>, <code class="inline">Challenge</code>, <code class="inline">Solve</code>, <code class="inline">InviteCode</code>.</li>
           <li>All <strong>9 CTF Challenges</strong> with flags, points, hints, categories, and instance URLs.</li>
-          <li>Default Admin Account: <code class="inline">FLUTTERSHY</code> (<code class="inline">boudenammal02@gmail.com</code>).</li>
-          <li>Active Invite Codes: <code class="inline">SPARTAN-2026-CTF</code> (100 uses) and <code class="inline">ENISO-JOIN-2026</code> (50 uses).</li>
+          <li>Admin Accounts: <code class="inline">FLUTTERSHY</code> (<code class="inline">boudenammal02@gmail.com</code>) &amp; <code class="inline">admin</code> (<code class="inline">admin@cyberguards.tn</code>).</li>
+          <li>Active Invite Codes: <code class="inline">CYBERGUARDS-2026-CTF</code>, <code class="inline">SPARTAN-2026-CTF</code>, and <code class="inline">ENISO-JOIN-2026</code> (1,000 uses each).</li>
         </ul>
       </div>
     </div>
@@ -468,6 +468,12 @@ vercel --prod</pre>
           <td>boudenammal02@gmail.com</td>
           <td><code class="inline">SpartanAdmin2026!</code></td>
         </tr>
+        <tr>
+          <td><strong style="color: #0284c7;">Platform Admin</strong></td>
+          <td><code class="inline">admin</code></td>
+          <td>admin@cyberguards.tn</td>
+          <td><code class="inline">CyberGuards2026!</code></td>
+        </tr>
       </tbody>
     </table>
 
@@ -483,16 +489,22 @@ vercel --prod</pre>
       </thead>
       <tbody>
         <tr>
+          <td><code class="inline">CYBERGUARDS-2026-CTF</code></td>
+          <td>1,000 uses</td>
+          <td>Platform Default / Recruits</td>
+          <td>Primary Registration Passcode</td>
+        </tr>
+        <tr>
           <td><code class="inline">SPARTAN-2026-CTF</code></td>
-          <td>100 uses</td>
+          <td>1,000 uses</td>
           <td>ENISO Students / CTF Participants</td>
-          <td>Main CTF registration code</td>
+          <td>Main CTF competition code</td>
         </tr>
         <tr>
           <td><code class="inline">ENISO-JOIN-2026</code></td>
-          <td>50 uses</td>
+          <td>1,000 uses</td>
           <td>Workshop Attendees / Guests</td>
-          <td>Secondary / Workshop code</td>
+          <td>Workshop registration code</td>
         </tr>
       </tbody>
     </table>

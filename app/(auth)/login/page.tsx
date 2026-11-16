@@ -37,7 +37,7 @@ export default function LoginPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError('Invalid credentials. Please try again.');
+        setError(data.error || 'Invalid credentials. Please try again.');
         return;
       }
 
@@ -76,6 +76,17 @@ export default function LoginPage() {
             </div>
           </div>
 
+
+          {/* Recruit Registration Notice */}
+          <div className="p-3 bg-blue-950/40 border border-blue-800/60 rounded-lg text-xs font-mono-code text-blue-300 flex items-center justify-between gap-2">
+            <span>Have an Invite / Passcode? Register your account first.</span>
+            <Link
+              href="/register"
+              className="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] whitespace-nowrap transition-colors"
+            >
+              Register &rarr;
+            </Link>
+          </div>
 
           {/* Error Message */}
           {error && (

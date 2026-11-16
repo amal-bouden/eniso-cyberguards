@@ -32,7 +32,12 @@ export default function RegisterPage() {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, email, password, inviteCode }),
+        body: JSON.stringify({
+          username: username.trim(),
+          email: email.trim().toLowerCase(),
+          password,
+          inviteCode: inviteCode.trim().toUpperCase()
+        }),
       });
 
       const data = await res.json();
@@ -94,6 +99,9 @@ export default function RegisterPage() {
                 placeholder="CYBERGUARDS-2026-CTF"
                 className="w-full bg-[#0b0f19] border border-blue-500/40 text-blue-400 focus:border-blue-500 rounded-lg px-3.5 py-2 text-xs font-mono-code placeholder:text-slate-500 outline-none transition-all"
               />
+              <p className="text-[10px] font-mono-code text-slate-400">
+                Active event codes: <span className="text-blue-400 font-semibold">CYBERGUARDS-2026-CTF</span>, <span className="text-blue-400 font-semibold">SPARTAN-2026-CTF</span>, or <span className="text-blue-400 font-semibold">ENISO-JOIN-2026</span>
+              </p>
             </div>
 
             <div className="space-y-1">

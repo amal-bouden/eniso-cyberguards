@@ -28,8 +28,9 @@ async function main() {
 
   // 1. Create or ensure Invite Codes
   const inviteCodes = [
-    { code: 'SPARTAN-2026-CTF', maxUses: 100 },
-    { code: 'ENISO-JOIN-2026', maxUses: 50 },
+    { code: 'CYBERGUARDS-2026-CTF', maxUses: 1000 },
+    { code: 'SPARTAN-2026-CTF', maxUses: 1000 },
+    { code: 'ENISO-JOIN-2026', maxUses: 1000 },
   ];
 
   for (const inv of inviteCodes) {

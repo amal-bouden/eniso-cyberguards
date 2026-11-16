@@ -34,8 +34,16 @@ async function main() {
   // 1. Create Invite Codes
   const invite1 = await prisma.inviteCode.create({
     data: {
+      code: 'CYBERGUARDS-2026-CTF',
+      maxUses: 1000,
+      uses: 0,
+    },
+  });
+
+  await prisma.inviteCode.create({
+    data: {
       code: 'SPARTAN-2026-CTF',
-      maxUses: 100,
+      maxUses: 1000,
       uses: 0,
     },
   });
@@ -43,7 +51,7 @@ async function main() {
   await prisma.inviteCode.create({
     data: {
       code: 'ENISO-JOIN-2026',
-      maxUses: 50,
+      maxUses: 1000,
       uses: 0,
     },
   });

@@ -98,14 +98,13 @@ async function main() {
   await db.execute(`DELETE FROM "User" WHERE username != 'FLUTTERSHY'`);
   console.log('✅ Deleted all users except FLUTTERSHY (if it exists)');
 
-  // Upsert FLUTTERSHY admin
-  console.log('\n👤 Seeding FLUTTERSHY admin...');
+  // Upsert FLUTTERSHY admin & admin accounts
+  console.log('\n👤 Seeding admin accounts...');
   const existingAdmin = await db.execute(`SELECT id FROM "User" WHERE username = 'FLUTTERSHY'`);
   if (existingAdmin.rows.length === 0) {
-    // Need invite code first
     const invId = cuid();
     await db.execute({
-      sql: `INSERT OR IGNORE INTO "InviteCode" (id, code, "maxUses", uses) VALUES (?, ?, 100, 0)`,
+      sql: `INSERT OR IGNORE INTO "InviteCode" (id, code, "maxUses", uses) VALUES (?, ?, 1000, 0)`,
       args: [invId, 'SPARTAN-2026-CTF']
     });
     const inv = await db.execute(`SELECT id FROM "InviteCode" WHERE code = 'SPARTAN-2026-CTF'`);
@@ -122,13 +121,32 @@ async function main() {
     console.log('✅ FLUTTERSHY already exists, skipping');
   }
 
-  // Ensure invite codes exist
+  const existingAdmin2 = await db.execute(`SELECT id FROM "User" WHERE username = 'admin'`);
+  if (existingAdmin2.rows.length === 0) {
+    const inv = await db.execute(`SELECT id FROM "InviteCode" WHERE code = 'SPARTAN-2026-CTF'`);
+    const inviteId = inv.rows[0]?.id || null;
+    const admin2Id = cuid();
+    const passwordHash2 = hashPassword('CyberGuards2026!');
+    await db.execute({
+      sql: `INSERT INTO "User" (id, username, email, "passwordHash", role, "inviteCodeId") VALUES (?, 'admin', 'admin@cyberguards.tn', ?, 'ADMIN', ?)`,
+      args: [admin2Id, passwordHash2, inviteId]
+    });
+    console.log('✅ admin account created');
+  } else {
+    console.log('✅ admin already exists, skipping');
+  }
+
+  // Ensure invite codes exist with 1000 uses
   await db.execute({
-    sql: `INSERT OR IGNORE INTO "InviteCode" (id, code, "maxUses", uses) VALUES (?, 'SPARTAN-2026-CTF', 100, 0)`,
+    sql: `INSERT OR IGNORE INTO "InviteCode" (id, code, "maxUses", uses) VALUES (?, 'CYBERGUARDS-2026-CTF', 1000, 0)`,
     args: [cuid()]
   });
   await db.execute({
-    sql: `INSERT OR IGNORE INTO "InviteCode" (id, code, "maxUses", uses) VALUES (?, 'ENISO-JOIN-2026', 50, 0)`,
+    sql: `INSERT OR IGNORE INTO "InviteCode" (id, code, "maxUses", uses) VALUES (?, 'SPARTAN-2026-CTF', 1000, 0)`,
+    args: [cuid()]
+  });
+  await db.execute({
+    sql: `INSERT OR IGNORE INTO "InviteCode" (id, code, "maxUses", uses) VALUES (?, 'ENISO-JOIN-2026', 1000, 0)`,
     args: [cuid()]
   });
 

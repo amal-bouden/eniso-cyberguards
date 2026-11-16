@@ -58,8 +58,12 @@ const DDL_STATEMENTS = [
 async function runAutoInit() {
   if (isInitialized) return;
 
-  const url = process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL || '';
+  let url = process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL || '';
   const authToken = process.env.TURSO_AUTH_TOKEN;
+
+  if ((!url || url.includes('dummy-build')) && authToken) {
+    url = process.env.TURSO_DATABASE_URL || 'libsql://cyberguards-amal-bouden.aws-ap-northeast-1.turso.io';
+  }
 
   console.log('🔄 Checking / initializing database tables...');
 
@@ -81,19 +85,24 @@ async function runAutoInit() {
     if (existingCount === 0) {
       console.log('🌱 Database is empty. Seeding challenges, invite codes, and admins...');
 
-      // A: Invite codes
+      // A: Invite codes (generous quota for competition)
       const inv1 = await prisma.inviteCode.upsert({
+        where: { code: 'CYBERGUARDS-2026-CTF' },
+        update: { maxUses: 1000 },
+        create: { code: 'CYBERGUARDS-2026-CTF', maxUses: 1000, uses: 0 }
+      });
+      await prisma.inviteCode.upsert({
         where: { code: 'SPARTAN-2026-CTF' },
-        update: {},
-        create: { code: 'SPARTAN-2026-CTF', maxUses: 100, uses: 0 }
+        update: { maxUses: 1000 },
+        create: { code: 'SPARTAN-2026-CTF', maxUses: 1000, uses: 0 }
       });
       await prisma.inviteCode.upsert({
         where: { code: 'ENISO-JOIN-2026' },
-        update: {},
-        create: { code: 'ENISO-JOIN-2026', maxUses: 50, uses: 0 }
+        update: { maxUses: 1000 },
+        create: { code: 'ENISO-JOIN-2026', maxUses: 1000, uses: 0 }
       });
 
-      // B: Admin user (FLUTTERSHY only)
+      // B: Admin users
       await prisma.user.upsert({
         where: { username: 'FLUTTERSHY' },
         update: {},
@@ -101,6 +110,17 @@ async function runAutoInit() {
           username: 'FLUTTERSHY',
           email: 'boudenammal02@gmail.com',
           passwordHash: hashPassword('SpartanAdmin2026!'),
+          role: 'ADMIN',
+          inviteCodeId: inv1.id
+        }
+      });
+      await prisma.user.upsert({
+        where: { username: 'admin' },
+        update: {},
+        create: {
+          username: 'admin',
+          email: 'admin@cyberguards.tn',
+          passwordHash: hashPassword('CyberGuards2026!'),
           role: 'ADMIN',
           inviteCodeId: inv1.id
         }

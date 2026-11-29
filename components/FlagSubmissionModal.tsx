@@ -46,6 +46,7 @@ export interface ChallengeItem {
   solveCount: number;
   firstBlood?: string | null;
   isSolved?: boolean;
+  competition?: string;
   files?: ChallengeFile[];
 }
 

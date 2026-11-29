@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Navbar from '@/components/Navbar';
 import CommandConsoleOverlay from '@/components/CommandConsoleOverlay';
 import ChallengeGrid from '@/components/ChallengeGrid';
+import TeamBar from '@/components/TeamBar';
 import { ChallengeItem } from '@/components/FlagSubmissionModal';
 import { Flag, RefreshCw } from 'lucide-react';
 
@@ -84,7 +85,8 @@ export default function ChallengesPage() {
           </div>
         </div>
 
-
+        {/* Squad / Team Management Bar */}
+        <TeamBar onTeamUpdated={fetchChallenges} />
 
         {/* Loading State */}
         {loading && challenges.length === 0 ? (

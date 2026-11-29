@@ -20,6 +20,19 @@ model User {
   solves        Solve[]
   inviteCode    InviteCode?  @relation(fields: [inviteCodeId], references: [id])
   inviteCodeId  String?
+  team          Team?        @relation(fields: [teamId], references: [id])
+  teamId        String?
+  isCaptain     Boolean      @default(false)
+}
+
+model Team {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  code        String    @unique
+  captainId   String
+  createdAt   DateTime  @default(now())
+  members     User[]
+  solves      Solve[]
 }
 
 model Challenge {
@@ -34,6 +47,7 @@ model Challenge {
   instanceUrl       String?  // Base target URL / host e.g. https://challs.cyberguards.io/web101 or nc pwn.cyberguards.io 9000
   isPerUserInstance Boolean  @default(true) // Generates unique user instance link e.g. https://{username}-web101.challs.cyberguards.io
   isDraft           Boolean  @default(true)
+  competition       String   @default("workshop") // "gh0st-medal" vs "workshop"
   createdAt         DateTime @default(now())
   solves            Solve[]
 }
@@ -49,6 +63,8 @@ model Solve {
   firstBloodBonus  Int?
   timeTakenSeconds Int?
   isFirstBlood     Boolean   @default(false)
+  teamId           String?
+  team             Team?     @relation(fields: [teamId], references: [id], onDelete: SetNull)
   user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   challenge        Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
 

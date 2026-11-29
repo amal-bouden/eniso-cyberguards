@@ -27,11 +27,13 @@ export async function GET(req: NextRequest) {
         instanceUrl: true,
         isPerUserInstance: true,
         isDraft: true,
+        competition: true,
         createdAt: true,
         solves: {
           orderBy: { solvedAt: 'asc' },
           select: {
             solvedAt: true,
+            teamId: true,
             user: {
               select: {
                 id: true,
@@ -44,12 +46,27 @@ export async function GET(req: NextRequest) {
       },
     });
 
+    let userTeamId: string | null = null;
+    if (user?.userId) {
+      const dbUser = await prisma.user.findUnique({
+        where: { id: user.userId },
+        select: { teamId: true },
+      });
+      userTeamId = dbUser?.teamId || null;
+    }
+
     // Process solve counts, first blood badge, downloadable files, and per-user unique target instance links
     const formattedChallenges = challenges.map((ch) => {
       const validSolves = ch.solves.filter((s) => s.user.role !== 'ADMIN');
       const solveCount = validSolves.length;
       const firstBlood = validSolves[0] ? validSolves[0].user.username : null;
-      const isSolvedByCurrentUser = user ? validSolves.some((s) => s.user.id === user.userId) : false;
+      const isSolvedByCurrentUser = user
+        ? validSolves.some(
+            (s) =>
+              s.user.id === user.userId ||
+              (userTeamId && s.teamId && s.teamId === userTeamId && ch.competition === 'gh0st-medal')
+          )
+        : false;
 
       // Check enhanced metadata from challenge folder files registry
       const enhancement = getChallengeEnhancements(ch.title);
@@ -88,6 +105,7 @@ export async function GET(req: NextRequest) {
         solveCount,
         firstBlood,
         isSolved: isSolvedByCurrentUser,
+        competition: ch.competition || 'workshop',
         files: effectiveFiles,
       };
     });

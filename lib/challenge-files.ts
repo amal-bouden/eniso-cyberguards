@@ -273,6 +273,108 @@ Hints:
       },
     ],
   },
+
+  // ECCC 2026 - Operation Gh0st Medal
+  'Broken Poster': {
+    category: 'Forensics',
+    targetUrl: null,
+    fullDescription: `The ghost tried to destroy the poster of our First CTF Workshop.
+Our tools now say it's just "data". It won't even open.
+
+But data never really dies. Bring the poster back to life.`,
+    files: [
+      {
+        name: 'poster.ghost',
+        path: '/ctf-files/poster.ghost',
+        size: '93.9 KB',
+        type: 'application/octet-stream',
+        description: 'Corrupted workshop poster file',
+        isImage: true,
+      },
+    ],
+  },
+
+  'View Source, Young Guard': {
+    category: 'Web',
+    targetUrl: '/ctf-targets/guard-gate/index.html',
+    fullDescription: `The ghost locked our members gate. No password, no button, no key.
+A real guard doesn't need a key: they read what the page is made of.
+
+3 pieces. 1 flag.`,
+    files: [],
+  },
+
+  "Founder's Key": {
+    category: 'Crypto',
+    targetUrl: null,
+    fullDescription: `The ghost left an encrypted confession (hex in description, or the file confession.enc).
+It used XOR, with a key every member should know:
+the full name of the person who founded this club.
+Key format: no spaces, each name capitalized (like AnisBoubaker).
+
+Tip: every flag starts with ECCC{ ... that's 5 free letters of the key.`,
+    files: [
+      {
+        name: 'confession.enc',
+        path: '/ctf-files/confession.enc',
+        size: '99 B',
+        type: 'text/plain',
+        description: 'Encrypted confession from the ghost',
+      },
+    ],
+  },
+
+  'Packets of A03': {
+    category: 'Forensics',
+    targetUrl: null,
+    fullDescription: `27/11, 03:31. The ghost connected to the Wi-Fi of Salle A03
+and smuggled the medal's location out.
+We captured its traffic. Aziz taught you to read packets on 30/09: time to prove it.`,
+    files: [
+      {
+        name: 'a03_capture.pcap',
+        path: '/ctf-files/a03_capture.pcap',
+        size: '8.4 KB',
+        type: 'application/vnd.tcpdump.pcap',
+        description: 'Network packet capture from Salle A03',
+      },
+    ],
+  },
+
+  'Ghost Frequencies': {
+    category: 'Stego',
+    targetUrl: null,
+    fullDescription: `A voice message was left on the club's emergency hotline at 04:15.
+The audio sounds like garbled static... but the ghost speaks in frequencies, not words.
+Use Audacity or a spectrogram tool to reveal the ghost's hidden transmission.`,
+    files: [
+      {
+        name: 'gh0st_voicemail.wav',
+        path: '/ctf-files/gh0st_voicemail.wav',
+        size: '1.7 MB',
+        type: 'audio/wav',
+        description: 'Recovered ghost hotline voicemail recording',
+      },
+    ],
+  },
+
+  "Treasurer's Ledger": {
+    category: 'Web',
+    targetUrl: '/ctf-targets/treasury/index.html',
+    fullDescription: `The club treasury keeps track of dues, sponsors, and prize pools.
+The ghost locked the administrative ledger and downgraded your session to a regular guest.
+Inspect the application's client-side state and elevate your permissions to unlock the vault.`,
+    files: [],
+  },
+
+  "The Ghost's Hideout": {
+    category: 'Web',
+    targetUrl: '/ctf-targets/hideout/index.html',
+    fullDescription: `The ghost hid its secret staging area somewhere on the domain.
+All entry doors are marked "NOTHING TO SEE HERE".
+Where do search engine web crawlers look when a site owner tells them to stay away?`,
+    files: [],
+  },
 };
 
 /**

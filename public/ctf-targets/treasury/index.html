@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CyberGuards // Treasury</title>
+  <style>
+    :root { --bg:#070b1f; --card:#0d1433; --line:#1c2a5c; --cyan:#38bdf8; --gold:#facc15; --red:#ef4444; --green:#22c55e; --text:#e6ecff; --muted:#8a98c9; }
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; color:var(--text);
+           font-family: ui-monospace, "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+           background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 40px 40px,
+                       linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 40px 40px, var(--bg); }
+    .card { width:min(640px, 100%); padding:32px; border:1px solid var(--line); border-radius:14px; background:var(--card);
+            box-shadow: 0 30px 80px rgba(0,0,0,.55); }
+    .tag { color:var(--cyan); font-size:12px; letter-spacing:.18em; }
+    h1 { margin:12px 0 6px; font-size:34px; }
+    .sub { color:var(--muted); font-size:13px; margin:0 0 22px; }
+    .session { display:flex; justify-content:space-between; gap:12px; padding:12px 14px; border:1px dashed var(--line); border-radius:8px; font-size:13px; }
+    .session b { color:var(--cyan); }
+    .denied { margin-top:20px; padding:18px; border:1px solid var(--red); border-radius:10px; color:var(--red); }
+    .denied p { margin:6px 0 0; color:var(--muted); font-size:13px; }
+    table { width:100%; border-collapse:collapse; margin-top:20px; font-size:13px; }
+    th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); }
+    th { color:var(--muted); font-weight:normal; letter-spacing:.08em; }
+    td.amt { text-align:right; }
+    .flag { margin-top:20px; padding:16px; border:1px solid var(--green); border-radius:10px; color:var(--green); font-size:18px; word-break:break-all; }
+    .foot { margin-top:22px; color:#5b6aa0; font-size:11px; letter-spacing:.06em; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="tag">ENISo CYBERGUARDS // TREASURY</div>
+    <h1>Club Ledger</h1>
+    <p class="sub">Restricted. Only the club's Treasurer may open the ledger.</p>
+
+    <div class="session"><span>Session</span><b id="who">loading&hellip;</b></div>
+
+    <div class="denied" id="denied">
+      ACCESS DENIED
+      <p>Your session does not belong to the Treasurer. The ghost wanted the ledger too&hellip;
+         but the ghost isn't the Treasurer either.</p>
+    </div>
+
+    <section id="ledger" hidden>
+      <table>
+        <tr><th>DATE</th><th>LINE</th><th class="amt">TND</th></tr>
+        <tr><td>23/09</td><td>Paintball deposits, Sidi Bouali</td><td class="amt">+ 500.000</td></tr>
+        <tr><td>26/09</td><td>Bus, Station Sahloul</td><td class="amt">- 125.000</td></tr>
+        <tr><td>20/10</td><td>Snacks, First CTF workshop</td><td class="amt">- 38.500</td></tr>
+        <tr><td>26/11</td><td>Pizza for the EPI champions</td><td class="amt">- 45.000</td></tr>
+        <tr><td>27/11</td><td>Medal insurance</td><td class="amt">0.000</td></tr>
+      </table>
+      <div class="flag" id="flag"></div>
+    </section>
+
+    <p class="foot">Usernames follow firstname.lastname, all lowercase (e.g. anis.boubaker).</p>
+  </main>
+  <script src="treasury.js"></script>
+</body>
+</html>

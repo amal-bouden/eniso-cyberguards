@@ -58,9 +58,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Challenge is in draft mode.' }, { status: 403 });
     }
 
-    // Hash check
+    // Hash check (supports comma-separated valid hashes for alt_flags)
     const submittedHash = hashFlag(flag, challenge.flagSalt);
-    const isCorrect = submittedHash === challenge.flagHash;
+    const validHashes = challenge.flagHash.split(',').map((h) => h.trim());
+    const isCorrect = validHashes.includes(submittedHash);
 
     if (!isCorrect) {
       return NextResponse.json({
@@ -89,7 +90,29 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Member submission: Check if already solved
+    // Check user's team affiliation
+    const dbUser = await prisma.user.findUnique({
+      where: { id: user.userId },
+      select: { id: true, teamId: true },
+    });
+
+    // If challenge belongs to gh0st-medal competition and user is in a team, check team solve
+    if (dbUser?.teamId && challenge.competition === 'gh0st-medal') {
+      const existingTeamSolve = await prisma.solve.findFirst({
+        where: {
+          challengeId: challenge.id,
+          teamId: dbUser.teamId,
+        },
+      });
+      if (existingTeamSolve) {
+        return NextResponse.json({
+          status: 'already_solved',
+          message: 'TEAM SOLVE: An operative on your team has already captured this flag!',
+        });
+      }
+    }
+
+    // Member submission: Check if already solved individually
     const existingSolve = challenge.solves.find((s) => s.userId === user.userId);
     if (existingSolve) {
       const existingPoints = existingSolve.points ?? challenge.points;
@@ -121,6 +144,7 @@ export async function POST(req: NextRequest) {
       data: {
         userId: user.userId,
         challengeId: challenge.id,
+        teamId: dbUser?.teamId || null,
         points: scoreCalc.totalPoints,
         basePoints: scoreCalc.basePoints,
         speedBonus: scoreCalc.speedBonus,

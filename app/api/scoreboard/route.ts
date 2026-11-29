@@ -161,10 +161,59 @@ export async function GET() {
 
     const totalOperatives = await prisma.user.count();
 
+    // 6. Compute Team Leaderboard for Operation Gh0st Medal
+    const teams = await prisma.team.findMany({
+      include: {
+        members: { select: { id: true, username: true, isCaptain: true } },
+        solves: {
+          include: {
+            challenge: { select: { id: true, title: true, points: true, isDraft: true, competition: true } },
+          },
+        },
+      },
+    });
+
+    const teamLeaderboard = teams.map((team) => {
+      const validSolves = team.solves.filter((s) => !s.challenge.isDraft && s.challenge.competition === 'gh0st-medal');
+      const totalPoints = validSolves.reduce((sum, s) => sum + (s.points ?? s.challenge.points), 0);
+      let lastSolveTime: Date = team.createdAt;
+      if (validSolves.length > 0) {
+        const sortedSolves = [...validSolves].sort(
+          (a, b) => new Date(b.solvedAt).getTime() - new Date(a.solvedAt).getTime()
+        );
+        lastSolveTime = sortedSolves[0].solvedAt;
+      }
+
+      return {
+        id: team.id,
+        name: team.name,
+        code: team.code,
+        captainId: team.captainId,
+        solvedCount: validSolves.length,
+        totalPoints,
+        members: team.members,
+        lastSolveTime: lastSolveTime.toISOString(),
+      };
+    });
+
+    teamLeaderboard.sort((a, b) => {
+      if (b.totalPoints !== a.totalPoints) {
+        return b.totalPoints - a.totalPoints;
+      }
+      return new Date(a.lastSolveTime).getTime() - new Date(b.lastSolveTime).getTime();
+    });
+
+    const rankedTeamLeaderboard = teamLeaderboard.map((item, index) => ({
+      rank: index + 1,
+      ...item,
+    }));
+
     return NextResponse.json({
       leaderboard: rankedLeaderboard,
+      teamLeaderboard: rankedTeamLeaderboard,
       feed: formattedFeed,
       totalOperatives,
+      totalTeams: teams.length,
       timestamp: new Date().toISOString(),
     });
   } catch (e: any) {

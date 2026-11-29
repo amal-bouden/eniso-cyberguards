@@ -1,0 +1,60 @@
+/* CyberGuards // gate theme */
+:root {
+  --bg: #070b1f;
+  --card: #0d1433;
+  --line: #1c2a5c;
+  --cyan: #38bdf8;
+  --blue: #2563eb;
+  --red: #ef4444;
+  --text: #e6ecff;
+  --muted: #8a98c9;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: var(--text);
+  font-family: ui-monospace, "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 40px 40px,
+    var(--bg);
+}
+
+.card {
+  max-width: 560px;
+  padding: 36px 32px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, .08), 0 30px 80px rgba(0, 0, 0, .55);
+}
+
+.tag { color: var(--cyan); font-size: 12px; letter-spacing: .18em; }
+h1 { margin: 14px 0 10px; font-size: 44px; letter-spacing: .04em; }
+.lead { color: var(--text); font-size: 16px; }
+p { color: var(--muted); line-height: 1.6; font-size: 14px; }
+
+/* ------------------------------------------------------------
+   the ghost was here...
+   part 2/3 : s0urc3_
+   ------------------------------------------------------------ */
+
+.lock {
+  margin: 18px 0;
+  padding: 12px 18px;
+  border: 1px solid var(--red);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--red);
+  font: inherit;
+  letter-spacing: .2em;
+  cursor: pointer;
+}
+
+.foot { margin-top: 22px; font-size: 11px; color: #5b6aa0; letter-spacing: .12em; }

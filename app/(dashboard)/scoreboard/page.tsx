@@ -4,13 +4,16 @@ import React, { useState, useEffect, useRef } from 'react';
 import Navbar from '@/components/Navbar';
 import CommandConsoleOverlay from '@/components/CommandConsoleOverlay';
 import ScoreboardTable, { LeaderboardUser } from '@/components/ScoreboardTable';
+import TeamScoreboardTable, { LeaderboardTeam } from '@/components/TeamScoreboardTable';
 import LiveSolveFeed, { FeedItem } from '@/components/LiveSolveFeed';
-import { Trophy, RefreshCw, Clock, Radio } from 'lucide-react';
+import { Trophy, RefreshCw, Clock, Radio, Users, User } from 'lucide-react';
 
 const POLL_INTERVAL = 10; // seconds
 
 export default function ScoreboardPage() {
   const [leaderboard, setLeaderboard] = useState<LeaderboardUser[]>([]);
+  const [teamLeaderboard, setTeamLeaderboard] = useState<LeaderboardTeam[]>([]);
+  const [activeTab, setActiveTab] = useState<'individual' | 'teams'>('individual');
   const [feed, setFeed] = useState<FeedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -62,6 +65,7 @@ export default function ScoreboardPage() {
 
       if (res.ok) {
         setLeaderboard(data.leaderboard || []);
+        setTeamLeaderboard(data.teamLeaderboard || []);
         setFeed(data.feed || []);
         setLastUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
         // Reset countdown after successful fetch
@@ -130,8 +134,44 @@ export default function ScoreboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           
           {/* Main Table Column (2 Cols) */}
-          <div className="lg:col-span-2 space-y-6">
-            <ScoreboardTable leaderboard={leaderboard} />
+          <div className="lg:col-span-2 space-y-4">
+            {/* Tab Switcher */}
+            <div className="flex items-center gap-2 border-b border-[#1e293b] pb-3">
+              <button
+                onClick={() => setActiveTab('individual')}
+                className={`px-3.5 py-2 rounded-lg text-xs font-mono-code font-bold flex items-center gap-2 transition-all border ${
+                  activeTab === 'individual'
+                    ? 'bg-blue-600/20 border-blue-500/50 text-blue-300'
+                    : 'bg-[#131c2e] border-[#1e293b] text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <User className="w-3.5 h-3.5" />
+                INDIVIDUAL OPERATIVES
+                <span className="px-1.5 py-0.2 rounded bg-[#0b0f19] text-[10px] text-slate-400">
+                  {leaderboard.length}
+                </span>
+              </button>
+              <button
+                onClick={() => setActiveTab('teams')}
+                className={`px-3.5 py-2 rounded-lg text-xs font-mono-code font-bold flex items-center gap-2 transition-all border ${
+                  activeTab === 'teams'
+                    ? 'bg-amber-600/20 border-amber-500/50 text-amber-300'
+                    : 'bg-[#131c2e] border-[#1e293b] text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" />
+                GH0ST MEDAL SQUADS
+                <span className="px-1.5 py-0.2 rounded bg-[#0b0f19] text-[10px] text-slate-400">
+                  {teamLeaderboard.length}
+                </span>
+              </button>
+            </div>
+
+            {activeTab === 'individual' ? (
+              <ScoreboardTable leaderboard={leaderboard} />
+            ) : (
+              <TeamScoreboardTable teams={teamLeaderboard} />
+            )}
           </div>
 
           {/* Real-time Solve Feed Column (1 Col) */}

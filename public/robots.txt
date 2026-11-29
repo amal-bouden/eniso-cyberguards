@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /ctf-targets/hideout/r00m-a03.html
+# ghosts only. robots, stay out.

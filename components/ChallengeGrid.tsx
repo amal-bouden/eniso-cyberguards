@@ -40,17 +40,24 @@ export default function ChallengeGrid({
   userRole,
   onChallengeSolved,
 }: ChallengeGridProps) {
+  const [selectedCompetition, setSelectedCompetition] = useState<'gh0st-medal' | 'workshop' | 'all'>('gh0st-medal');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeChallenge, setActiveChallenge] = useState<ChallengeItem | null>(null);
 
+  const gh0stCount = challenges.filter((c) => c.competition === 'gh0st-medal').length;
+  const workshopCount = challenges.filter((c) => (c.competition || 'workshop') === 'workshop').length;
+
   const filteredChallenges = challenges.filter((c) => {
+    const comp = c.competition || 'workshop';
+    const matchesCompetition =
+      selectedCompetition === 'all' || comp === selectedCompetition;
     const matchesCategory =
       selectedCategory === 'ALL' || c.category.toUpperCase() === selectedCategory;
     const matchesSearch =
       c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
+    return matchesCompetition && matchesCategory && matchesSearch;
   });
 
   const handleSolveSuccess = (challengeId: string, points: number, isFirstBlood: boolean) => {
@@ -67,6 +74,48 @@ export default function ChallengeGrid({
 
   return (
     <div className="space-y-6">
+      
+      {/* Competition / Track Tabs */}
+      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-[#070b14] border border-[#1e293b]">
+        <button
+          onClick={() => setSelectedCompetition('gh0st-medal')}
+          className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-mono-code font-bold tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer ${
+            selectedCompetition === 'gh0st-medal'
+              ? 'bg-blue-600 text-white shadow-md'
+              : 'text-slate-400 hover:text-white hover:bg-[#111827]'
+          }`}
+        >
+          <span>🎯 OPERATION GH0ST MEDAL</span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-950/80 border border-blue-400/40 text-blue-200">
+            {gh0stCount} CHALLENGES • 2,600 PTS
+          </span>
+        </button>
+
+        <button
+          onClick={() => setSelectedCompetition('workshop')}
+          className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-mono-code font-bold tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer ${
+            selectedCompetition === 'workshop'
+              ? 'bg-blue-600 text-white shadow-md'
+              : 'text-slate-400 hover:text-white hover:bg-[#111827]'
+          }`}
+        >
+          <span>🏛️ ACADEMY LAB</span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300">
+            {workshopCount} WARMUPS • 2,650 PTS
+          </span>
+        </button>
+
+        <button
+          onClick={() => setSelectedCompetition('all')}
+          className={`px-3 py-2 rounded-lg text-xs font-mono-code font-medium transition-all cursor-pointer ${
+            selectedCompetition === 'all'
+              ? 'bg-slate-700 text-white'
+              : 'text-slate-500 hover:text-slate-300'
+          }`}
+        >
+          ALL ({challenges.length})
+        </button>
+      </div>
       
       {/* Category Tabs & Search Bar — TryHackMe / HTB Style Filter Bar */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 surface-card p-2.5">

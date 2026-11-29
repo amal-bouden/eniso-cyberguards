@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Users, UserPlus, Copy, Check, LogOut, Shield, Crown } from 'lucide-react';
+import { Users, UserPlus, Copy, Check, LogOut, Shield, Crown, X } from 'lucide-react';
 
 interface TeamMember {
   id: string;
@@ -163,9 +163,10 @@ export default function TeamBar({ onTeamUpdated }: TeamBarProps) {
                 {team.members.map((m) => (
                   <span
                     key={m.id}
-                    className="text-[11px] font-mono-code px-2 py-0.5 rounded bg-[#131d33] border border-slate-700/60 text-slate-200"
+                    className="text-[11px] font-mono-code px-2 py-0.5 rounded bg-[#131d33] border border-slate-700/60 text-slate-200 inline-flex items-center gap-1"
                   >
-                    @{m.username} {m.isCaptain ? '★' : ''}
+                    {m.isCaptain && <Crown className="w-3 h-3 text-amber-400 shrink-0" />}
+                    @{m.username}
                   </span>
                 ))}
               </div>
@@ -235,9 +236,10 @@ export default function TeamBar({ onTeamUpdated }: TeamBarProps) {
               </h3>
               <button
                 onClick={() => setModalMode(null)}
-                className="text-slate-400 hover:text-white font-mono-code text-xs cursor-pointer"
+                aria-label="Close modal"
+                className="text-slate-400 hover:text-white cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 

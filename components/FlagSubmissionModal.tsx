@@ -30,6 +30,7 @@ import {
   Unlock,
   Zap,
   Trophy,
+  Lightbulb,
 } from 'lucide-react';
 import { ChallengeFile } from '@/lib/challenge-files';
 
@@ -613,8 +614,9 @@ export default function FlagSubmissionModal({
               </button>
 
               {showHint && (
-                <div className="p-3.5 rounded-xl bg-[#040711]/90 border border-amber-900/40 text-xs font-mono-code text-amber-200/90 whitespace-pre-line leading-relaxed shadow-sm">
-                  💡 {challenge.hint}
+                <div className="p-3.5 rounded-xl bg-[#040711]/90 border border-amber-900/40 text-xs font-mono-code text-amber-200/90 whitespace-pre-line leading-relaxed shadow-sm flex items-start gap-2.5">
+                  <Lightbulb className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <span>{challenge.hint}</span>
                 </div>
               )}
             </div>

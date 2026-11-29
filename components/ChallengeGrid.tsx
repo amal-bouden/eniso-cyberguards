@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Flag, Flame, CheckCircle2, Search, ShieldAlert, Server, ArrowUpRight, FolderDown } from 'lucide-react';
+import { Flag, Flame, CheckCircle2, Search, ShieldAlert, Server, ArrowUpRight, FolderDown, Medal, FlaskConical } from 'lucide-react';
 import FlagSubmissionModal, { ChallengeItem } from './FlagSubmissionModal';
 
 interface ChallengeGridProps {
@@ -74,18 +74,18 @@ export default function ChallengeGrid({
 
   return (
     <div className="space-y-6">
-      
+
       {/* Competition / Track Tabs */}
       <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-[#070b14] border border-[#1e293b]">
         <button
           onClick={() => setSelectedCompetition('gh0st-medal')}
-          className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-mono-code font-bold tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer ${
-            selectedCompetition === 'gh0st-medal'
+          className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-mono-code font-bold tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer ${selectedCompetition === 'gh0st-medal'
               ? 'bg-blue-600 text-white shadow-md'
               : 'text-slate-400 hover:text-white hover:bg-[#111827]'
-          }`}
+            }`}
         >
-          <span>🎯 OPERATION GH0ST MEDAL</span>
+          <Medal className="w-3.5 h-3.5 shrink-0" />
+          <span>OPERATION GH0ST MEDAL</span>
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-950/80 border border-blue-400/40 text-blue-200">
             {gh0stCount} CHALLENGES • 2,600 PTS
           </span>
@@ -93,13 +93,13 @@ export default function ChallengeGrid({
 
         <button
           onClick={() => setSelectedCompetition('workshop')}
-          className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-mono-code font-bold tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer ${
-            selectedCompetition === 'workshop'
+          className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-mono-code font-bold tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer ${selectedCompetition === 'workshop'
               ? 'bg-blue-600 text-white shadow-md'
               : 'text-slate-400 hover:text-white hover:bg-[#111827]'
-          }`}
+            }`}
         >
-          <span>🏛️ ACADEMY LAB</span>
+          <FlaskConical className="w-3.5 h-3.5 shrink-0" />
+          <span>ACADEMY LAB</span>
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300">
             {workshopCount} WARMUPS • 2,650 PTS
           </span>
@@ -107,30 +107,28 @@ export default function ChallengeGrid({
 
         <button
           onClick={() => setSelectedCompetition('all')}
-          className={`px-3 py-2 rounded-lg text-xs font-mono-code font-medium transition-all cursor-pointer ${
-            selectedCompetition === 'all'
+          className={`px-3 py-2 rounded-lg text-xs font-mono-code font-medium transition-all cursor-pointer ${selectedCompetition === 'all'
               ? 'bg-slate-700 text-white'
               : 'text-slate-500 hover:text-slate-300'
-          }`}
+            }`}
         >
           ALL ({challenges.length})
         </button>
       </div>
-      
+
       {/* Category Tabs & Search Bar — TryHackMe / HTB Style Filter Bar */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 surface-card p-2.5">
-        
+
         {/* Category Filter Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono-code font-medium tracking-wide transition-colors shrink-0 ${
-                selectedCategory === cat
+              className={`px-3 py-1.5 rounded-lg text-xs font-mono-code font-medium tracking-wide transition-colors shrink-0 ${selectedCategory === cat
                   ? 'bg-blue-600 text-white font-semibold'
                   : 'text-slate-400 hover:text-white hover:bg-[#18243b]'
-              }`}
+                }`}
             >
               {cat}
             </button>
@@ -168,15 +166,14 @@ export default function ChallengeGrid({
               <div
                 key={ch.id}
                 onClick={() => setActiveChallenge(ch)}
-                className={`group relative surface-card p-4 cursor-pointer transition-all hover:border-blue-500/40 hover:bg-[#18243b] ${
-                  ch.isSolved
+                className={`group relative surface-card p-4 cursor-pointer transition-all hover:border-blue-500/40 hover:bg-[#18243b] ${ch.isSolved
                     ? 'border-emerald-500/40 bg-emerald-950/15'
                     : ch.isDraft
-                    ? 'border-rose-900/40 bg-rose-950/10'
-                    : 'border-[#1e293b]'
-                }`}
+                      ? 'border-rose-900/40 bg-rose-950/10'
+                      : 'border-[#1e293b]'
+                  }`}
               >
-                
+
                 {/* Category & Status Badges */}
                 <div className="flex items-center justify-between mb-2.5">
                   <div className="flex items-center gap-1.5">
@@ -230,7 +227,7 @@ export default function ChallengeGrid({
                 {/* Solves & First Blood — TryHackMe / HTB Machine Footer */}
                 <div className="pt-2.5 border-t border-[#1e293b] flex items-center justify-between text-[11px] font-mono-code text-slate-400">
                   <span>{ch.solveCount} {ch.solveCount === 1 ? 'solve' : 'solves'}</span>
-                  
+
                   {ch.firstBlood ? (
                     <span className="text-rose-400 flex items-center gap-1 font-medium">
                       <Flame className="w-3 h-3 text-rose-500" /> @{ch.firstBlood}

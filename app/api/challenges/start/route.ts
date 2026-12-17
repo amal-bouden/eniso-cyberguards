@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkSameOrigin, getSessionUser } from '@/lib/auth';
+import { buildChallengeView } from '@/lib/challenge-view';
 
 /**
  * Records (once) when the signed-in member started a challenge and returns that time.
@@ -24,7 +25,6 @@ export async function POST(req: NextRequest) {
 
     const challenge = await prisma.challenge.findUnique({
       where: { id: challengeId },
-      select: { id: true, isDraft: true },
     });
     if (!challenge || (challenge.isDraft && user.role !== 'ADMIN')) {
       return NextResponse.json({ error: 'Challenge not found.' }, { status: 404 });
@@ -36,7 +36,19 @@ export async function POST(req: NextRequest) {
       create: { userId: user.userId, challengeId },
     });
 
-    return NextResponse.json({ startedAt: start.startedAt.toISOString(), serverNow: new Date().toISOString() });
+    // Starting unlocks the briefing, files, target and hint for this member.
+    const view = buildChallengeView(challenge, {
+      username: user.username,
+      isAdmin: user.role === 'ADMIN',
+      isSolved: false,
+      startedAt: start.startedAt,
+    });
+
+    return NextResponse.json({
+      startedAt: start.startedAt.toISOString(),
+      serverNow: new Date().toISOString(),
+      challenge: view,
+    });
   } catch (e: any) {
     return NextResponse.json({ error: 'Could not start challenge.' }, { status: 500 });
   }

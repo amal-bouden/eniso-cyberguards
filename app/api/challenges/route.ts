@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkSameOrigin, getSessionUser } from '@/lib/auth';
 import { generateSalt, hashFlag } from '@/lib/crypto';
-import { getChallengeEnhancements } from '@/lib/challenge-files';
+import { buildChallengeView } from '@/lib/challenge-view';
 import { ensureDatabaseInitialized } from '@/lib/db-auto-init';
 
 const COMPETITIONS = ['workshop', 'gh0st-medal'];
@@ -52,15 +52,22 @@ export async function GET(req: NextRequest) {
     });
 
     let userTeamId: string | null = null;
+    const startMap = new Map<string, Date>();
     if (user?.userId) {
       const dbUser = await prisma.user.findUnique({
         where: { id: user.userId },
         select: { teamId: true },
       });
       userTeamId = dbUser?.teamId || null;
+
+      const starts = await prisma.challengeStart.findMany({
+        where: { userId: user.userId },
+        select: { challengeId: true, startedAt: true },
+      });
+      for (const st of starts) startMap.set(st.challengeId, st.startedAt);
     }
 
-    // Process solve counts, first blood badge, downloadable files, and per-user unique target instance links
+    // Solve counts, first blood, and the challenge view (locked until the member presses Start)
     const formattedChallenges = challenges.map((ch) => {
       const validSolves = ch.solves.filter((s) => s.user.role !== 'ADMIN');
       const solveCount = validSolves.length;
@@ -73,45 +80,16 @@ export async function GET(req: NextRequest) {
           )
         : false;
 
-      // Check enhanced metadata from challenge folder files registry
-      const enhancement = getChallengeEnhancements(ch.title);
-      const effectiveDescription = enhancement?.fullDescription || ch.description;
-      const effectiveFiles = enhancement?.files || [];
-
-      // Compute per-user target instance link
-      let userInstanceUrl = enhancement != null
-        ? enhancement.targetUrl
-        : (ch.instanceUrl || null);
-      if (userInstanceUrl && ch.isPerUserInstance && user?.username) {
-        if (userInstanceUrl.startsWith('http://') || userInstanceUrl.startsWith('https://')) {
-          try {
-            const urlObj = new URL(userInstanceUrl);
-            urlObj.searchParams.set('operative', user.username);
-            userInstanceUrl = urlObj.toString();
-          } catch {
-            userInstanceUrl = `${userInstanceUrl}?operative=${user.username}`;
-          }
-        } else if (userInstanceUrl.startsWith('nc ')) {
-          userInstanceUrl = `${userInstanceUrl} (User ID: ${user.username})`;
-        }
-      }
-
       return {
-        id: ch.id,
-        title: ch.title,
-        category: enhancement?.category || ch.category,
-        description: effectiveDescription,
-        points: ch.points,
-        hint: ch.hint,
-        instanceUrl: userInstanceUrl,
-        isPerUserInstance: ch.isPerUserInstance,
-        isDraft: ch.isDraft,
-        createdAt: ch.createdAt,
+        ...buildChallengeView(ch, {
+          username: user?.username,
+          isAdmin,
+          isSolved: isSolvedByCurrentUser,
+          startedAt: startMap.get(ch.id) ?? null,
+        }),
         solveCount,
         firstBlood,
         isSolved: isSolvedByCurrentUser,
-        competition: ch.competition || 'workshop',
-        files: effectiveFiles,
       };
     });
 

@@ -290,7 +290,7 @@ export default function MemberPortalHome() {
                   type="text"
                   value={inviteCodeInput}
                   onChange={(e) => setInviteCodeInput(e.target.value)}
-                  placeholder="Enter your invite code"
+                  placeholder="Enter Passcode (e.g. CYBERGUARDS-2026-CTF)"
                   className="flex-1 px-4 py-2.5 rounded-lg bg-[#0b0f19] border border-[#1e293b] text-white font-mono-code text-sm placeholder:text-slate-500 focus:outline-none focus:border-blue-500 transition-all"
                 />
                 <button

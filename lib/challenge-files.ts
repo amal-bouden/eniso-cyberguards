@@ -304,20 +304,6 @@ Find the message.`,
     ],
   },
 
-  'Pixel Alphabet': {
-    category: 'Crypto',
-    targetUrl: '/workshop/15-crypto-substitution/index.html',
-    fullDescription: `A paranoid developer hid a substitution cipher key inside an image: a 26-pixel-wide colour strip where each pixel encodes one mapping of the cipher alphabet.
-
-The pixel at column i (0-indexed, left to right) stands for the ciphertext letter chr(65 + i). Its red channel value is the ASCII code of the matching plaintext letter.
-
-Extract the mapping from key_strip.png and decrypt the intercepted transmission. The flag is inside, encrypted with the same cipher.`,
-    files: [
-      { name: 'key_strip.png', path: '/workshop/15-crypto-substitution/key_strip.png', size: '149 B', type: 'image/png', description: '26x50 pixel key strip (zoom in, it is tiny)', isImage: true },
-      { name: 'intercepted.txt', path: '/workshop/15-crypto-substitution/intercepted.txt', size: '302 B', type: 'text/plain', description: 'The intercepted transmission' },
-    ],
-  },
-
   'Broken Access': {
     category: 'Web',
     targetUrl: '/workshop/16-web-idor/index.html',

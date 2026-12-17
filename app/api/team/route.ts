@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getSessionUser, checkSameOrigin } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rate-limit';
 import crypto from 'crypto';
+import { getSquadEventStatus, serializeStatus } from '@/lib/competition';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,18 +55,25 @@ export async function GET() {
       },
     });
 
+    const squadEvent = serializeStatus(await getSquadEventStatus());
+
     if (!user || !user.team) {
-      return NextResponse.json({ team: null });
+      return NextResponse.json({ team: null, squadEvent });
     }
 
     const team = user.team;
     const isCaptain = team.captainId === user.id;
 
     // Filter solves for gh0st-medal
-    const gh0stSolves = team.solves.filter((s) => s.challenge?.competition === 'gh0st-medal');
+    const gh0stSolves = team.solves.filter(
+      (s) =>
+        s.challenge?.competition === 'gh0st-medal' &&
+        (!squadEvent.ended || !squadEvent.endsAt || s.solvedAt <= new Date(squadEvent.endsAt))
+    );
     const totalPoints = gh0stSolves.reduce((sum, s) => sum + (s.points ?? s.challenge.points), 0);
 
     return NextResponse.json({
+      squadEvent,
       team: {
         id: team.id,
         name: team.name,

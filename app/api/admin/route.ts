@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkSameOrigin, getSessionUser } from '@/lib/auth';
 import { hashPassword } from '@/lib/crypto';
+import { getSquadEventStatus, serializeStatus, setSquadEventEnd } from '@/lib/competition';
 
 export async function GET(req: NextRequest) {
   const user = await getSessionUser();
@@ -41,6 +42,10 @@ export async function GET(req: NextRequest) {
         },
       });
       return NextResponse.json({ users });
+    }
+
+    if (resource === 'squad-event') {
+      return NextResponse.json({ squadEvent: serializeStatus(await getSquadEventStatus()) });
     }
 
     return NextResponse.json({ error: 'Unknown resource' }, { status: 400 });
@@ -84,6 +89,21 @@ export async function POST(req: NextRequest) {
       });
 
       return NextResponse.json({ success: true, inviteCode });
+    }
+
+    // End (or schedule the end of) the squad event, or reopen it with endsAt: null
+    if (action === 'set-squad-event-end') {
+      let when: Date | null = null;
+      if (body.endsAt === 'now') {
+        when = new Date();
+      } else if (body.endsAt) {
+        when = new Date(body.endsAt);
+        if (Number.isNaN(when.getTime())) {
+          return NextResponse.json({ error: 'Invalid end time' }, { status: 400 });
+        }
+      }
+      const status = await setSquadEventEnd(when);
+      return NextResponse.json({ success: true, squadEvent: serializeStatus(status) });
     }
 
     return NextResponse.json({ error: 'Unsupported action' }, { status: 400 });

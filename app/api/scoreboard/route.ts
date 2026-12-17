@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { resolveSolveScore } from '@/lib/scoring';
+import { SQUAD_COMPETITION, getSquadEventStatus, serializeStatus } from '@/lib/competition';
 
 export const dynamic = 'force-dynamic';
 
@@ -162,6 +163,7 @@ export async function GET() {
     const totalOperatives = await prisma.user.count();
 
     // 6. Compute Team Leaderboard for Operation Gh0st Medal
+    const squadEvent = await getSquadEventStatus();
     const teams = await prisma.team.findMany({
       include: {
         members: { select: { id: true, username: true, isCaptain: true } },
@@ -174,7 +176,13 @@ export async function GET() {
     });
 
     const teamLeaderboard = teams.map((team) => {
-      const validSolves = team.solves.filter((s) => !s.challenge.isDraft && s.challenge.competition === 'gh0st-medal');
+      // Frozen at the squad event's end time once it is over
+      const validSolves = team.solves.filter(
+        (s) =>
+          !s.challenge.isDraft &&
+          s.challenge.competition === SQUAD_COMPETITION &&
+          (!squadEvent.ended || !squadEvent.endsAt || s.solvedAt <= squadEvent.endsAt)
+      );
       const totalPoints = validSolves.reduce((sum, s) => sum + (s.points ?? s.challenge.points), 0);
       let lastSolveTime: Date = team.createdAt;
       if (validSolves.length > 0) {
@@ -213,6 +221,7 @@ export async function GET() {
       feed: formattedFeed,
       totalOperatives,
       totalTeams: teams.length,
+      squadEvent: serializeStatus(squadEvent),
       timestamp: new Date().toISOString(),
     });
   } catch (e: any) {

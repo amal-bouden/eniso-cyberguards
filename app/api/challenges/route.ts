@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { checkSameOrigin, getSessionUser } from '@/lib/auth';
 import { generateSalt, hashFlag } from '@/lib/crypto';
 import { buildChallengeView } from '@/lib/challenge-view';
+import { SQUAD_COMPETITION, getSquadEventStatus, serializeStatus } from '@/lib/competition';
 import { ensureDatabaseInitialized } from '@/lib/db-auto-init';
 
 const COMPETITIONS = ['workshop', 'gh0st-medal'];
@@ -51,6 +52,8 @@ export async function GET(req: NextRequest) {
       },
     });
 
+    const squadEvent = await getSquadEventStatus();
+
     let userTeamId: string | null = null;
     const startMap = new Map<string, Date>();
     if (user?.userId) {
@@ -76,7 +79,12 @@ export async function GET(req: NextRequest) {
         ? validSolves.some(
             (s) =>
               s.user.id === user.userId ||
-              (userTeamId && s.teamId && s.teamId === userTeamId && ch.competition === 'gh0st-medal')
+              // A squadmate's solve counts as yours only while the squad event is live
+              (!squadEvent.ended &&
+                userTeamId &&
+                s.teamId &&
+                s.teamId === userTeamId &&
+                ch.competition === SQUAD_COMPETITION)
           )
         : false;
 
@@ -93,7 +101,7 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    return NextResponse.json({ challenges: formattedChallenges });
+    return NextResponse.json({ challenges: formattedChallenges, squadEvent: serializeStatus(squadEvent) });
   } catch (e: any) {
     return NextResponse.json({ error: e.message || 'Failed to fetch challenges' }, { status: 500 });
   }

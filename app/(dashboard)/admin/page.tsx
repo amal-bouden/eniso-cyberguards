@@ -70,6 +70,9 @@ export default function AdminPage() {
   const [chIsPerUserInstance, setChIsPerUserInstance] = useState(true);
   const [chIsDraft, setChIsDraft] = useState(true);
   const [chCompetition, setChCompetition] = useState('workshop');
+  // Squad event (Operation Gh0st Medal) end time
+  const [squadEvent, setSquadEvent] = useState<{ ended: boolean; endsAt: string | null } | null>(null);
+  const [squadEndInput, setSquadEndInput] = useState('');
 
   // Invite Code Form state
   const [invCode, setInvCode] = useState('');
@@ -98,6 +101,7 @@ export default function AdminPage() {
         const res = await fetch('/api/challenges');
         const data = await res.json();
         if (data.challenges) setChallenges(data.challenges);
+        if (data.squadEvent) setSquadEvent(data.squadEvent);
       } else if (activeTab === 'invites') {
         const res = await fetch('/api/admin?resource=invite-codes');
         const data = await res.json();
@@ -111,6 +115,34 @@ export default function AdminPage() {
       setMsg({ type: 'error', text: 'Error loading admin data' });
     } finally {
       setLoading(false);
+    }
+  };
+
+  // --- Squad event end ---
+  const handleSetSquadEventEnd = async (endsAt: string | null) => {
+    if (endsAt === 'now' && !confirm('End the squad event now? The Team Scoreboard freezes and the challenges open for solo play.')) return;
+    try {
+      const res = await fetch('/api/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'set-squad-event-end', endsAt }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMsg({ type: 'error', text: data.error || 'Could not update the squad event' });
+        return;
+      }
+      setSquadEvent(data.squadEvent);
+      setMsg({
+        type: 'success',
+        text: !data.squadEvent.endsAt
+          ? 'Squad event reopened: team play is live again.'
+          : data.squadEvent.ended
+            ? 'Squad event ended: Team Scoreboard frozen, solo play open.'
+            : `Squad event will end at ${new Date(data.squadEvent.endsAt).toLocaleString()}.`,
+      });
+    } catch {
+      setMsg({ type: 'error', text: 'Could not update the squad event' });
     }
   };
 
@@ -445,6 +477,58 @@ export default function AdminPage() {
         {/* TAB 1: CHALLENGE MANAGEMENT */}
         {activeTab === 'challenges' && (
           <div className="space-y-6">
+            {/* Squad event control */}
+            <div className="bg-[#090D16] border border-[#1E293B] rounded-lg p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="text-xs font-mono-cyber">
+                <div className="text-white font-bold tracking-wider">
+                  SQUAD EVENT (OPERATION GH0ST MEDAL):{' '}
+                  <span className={squadEvent?.ended ? 'text-slate-300' : 'text-[#00FF66]'}>
+                    {squadEvent?.ended ? 'ENDED' : 'LIVE'}
+                  </span>
+                </div>
+                <div className="text-slate-400 mt-1">
+                  {squadEvent?.ended
+                    ? `Ended ${squadEvent.endsAt ? new Date(squadEvent.endsAt).toLocaleString() : ''}. Team Scoreboard frozen; challenges open for solo play.`
+                    : squadEvent?.endsAt
+                      ? `Scheduled to end ${new Date(squadEvent.endsAt).toLocaleString()}. Until then a squad is required to submit.`
+                      : 'No end time set. A squad is required to submit until you end it.'}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {!squadEvent?.ended && (
+                  <>
+                    <input
+                      type="datetime-local"
+                      value={squadEndInput}
+                      onChange={(e) => setSquadEndInput(e.target.value)}
+                      className="bg-[#05070B] border border-[#1E293B] rounded px-2 py-1.5 text-white text-xs outline-none"
+                    />
+                    <button
+                      onClick={() => squadEndInput && handleSetSquadEventEnd(new Date(squadEndInput).toISOString())}
+                      disabled={!squadEndInput}
+                      className="px-3 py-1.5 rounded border border-[#00E5FF]/50 text-[#00E5FF] text-xs font-bold disabled:opacity-40"
+                    >
+                      SCHEDULE END
+                    </button>
+                    <button
+                      onClick={() => handleSetSquadEventEnd('now')}
+                      className="px-3 py-1.5 rounded bg-[#FF0055] text-white text-xs font-bold"
+                    >
+                      END NOW
+                    </button>
+                  </>
+                )}
+                {squadEvent?.endsAt && (
+                  <button
+                    onClick={() => handleSetSquadEventEnd(null)}
+                    className="px-3 py-1.5 rounded border border-slate-600 text-slate-300 text-xs font-bold"
+                  >
+                    {squadEvent.ended ? 'REOPEN EVENT' : 'CLEAR END TIME'}
+                  </button>
+                )}
+              </div>
+            </div>
+
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-mono-cyber font-bold text-white tracking-wider">
                 CHALLENGE MANIFEST ({challenges.length})

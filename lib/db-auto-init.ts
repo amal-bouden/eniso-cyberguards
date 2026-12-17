@@ -86,6 +86,12 @@ const DDL_STATEMENTS = [
     CONSTRAINT "ChallengeStart_challengeId_fkey" FOREIGN KEY ("challengeId") REFERENCES "Challenge" ("id") ON DELETE CASCADE ON UPDATE CASCADE
   );`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "ChallengeStart_userId_challengeId_key" ON "ChallengeStart"("userId", "challengeId");`,
+
+  `CREATE TABLE IF NOT EXISTS "Setting" (
+    "key" TEXT NOT NULL PRIMARY KEY,
+    "value" TEXT NOT NULL,
+    "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );`,
 ];
 
 // Columns added after the first release. Older databases get them via ALTER TABLE;

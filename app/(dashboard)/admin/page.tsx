@@ -934,6 +934,7 @@ export default function AdminPage() {
                 >
                   <option value="workshop">Workshop (individual)</option>
                   <option value="gh0st-medal">Gh0st Medal (team scoring)</option>
+                  <option value="event-sabotage">Event Day Sabotage (solo)</option>
                 </select>
               </div>
 

@@ -2,6 +2,9 @@
 import { prisma } from '@/lib/prisma';
 import { checkSameOrigin, getSessionUser } from '@/lib/auth';
 import { generateSalt, hashFlag } from '@/lib/crypto';
+import { COMPETITIONS } from '@/lib/competition';
+import { serializeHints } from '@/lib/hints';
+import { ensureDatabaseInitialized } from '@/lib/db-auto-init';
 
 export const runtime = 'nodejs';
 
@@ -18,9 +21,14 @@ interface ChallengeInput {
   competition?: string;
   // Extra accepted spellings of the flag (stored as additional hashes with the same salt)
   altFlags?: string[];
+  // Paid hints: [{ text, cost }]. The text is only shown after a member pays the cost.
+  hints?: { text: string; cost: number }[];
+  // Wrong submissions allowed per member (0 or missing = unlimited)
+  maxAttempts?: number;
 }
 
-const COMPETITIONS = ['workshop', 'gh0st-medal'];
+const isCompetition = (c?: string) => !!c && (COMPETITIONS as readonly string[]).includes(c);
+const attemptsOf = (c: ChallengeInput) => Math.max(0, Math.floor(Number(c.maxAttempts) || 0));
 
 function hashAll(c: ChallengeInput, salt: string): string {
   const flags = [c.flag, ...(Array.isArray(c.altFlags) ? c.altFlags : [])]
@@ -40,6 +48,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    await ensureDatabaseInitialized();
     const body = await req.json();
     const { challenges } = body as { challenges: ChallengeInput[] };
 
@@ -75,7 +84,9 @@ export async function POST(req: NextRequest) {
           isPerUserInstance: c.isPerUserInstance ?? true,
           isDraft: c.isDraft ?? false,
         };
-        if (c.competition && COMPETITIONS.includes(c.competition)) updateData.competition = c.competition;
+        if (isCompetition(c.competition)) updateData.competition = c.competition;
+        updateData.hints = serializeHints(c.hints);
+        updateData.maxAttempts = attemptsOf(c);
 
         if (c.flag && c.flag.trim().length > 0) {
           const salt = generateSalt();
@@ -101,7 +112,9 @@ export async function POST(req: NextRequest) {
             instanceUrl: c.instanceUrl ?? null,
             isPerUserInstance: c.isPerUserInstance ?? true,
             isDraft: c.isDraft ?? false,
-            competition: c.competition && COMPETITIONS.includes(c.competition) ? c.competition : 'workshop',
+            competition: isCompetition(c.competition) ? (c.competition as string) : 'workshop',
+            hints: serializeHints(c.hints),
+            maxAttempts: attemptsOf(c),
           },
         });
         created++;

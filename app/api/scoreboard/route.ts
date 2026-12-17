@@ -2,11 +2,13 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { resolveSolveScore } from '@/lib/scoring';
 import { SQUAD_COMPETITION, getSquadEventStatus, serializeStatus } from '@/lib/competition';
+import { ensureDatabaseInitialized } from '@/lib/db-auto-init';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
+    await ensureDatabaseInitialized();
     // 1. Fetch all solves to determine First Blood timestamps accurately
     const allSolves = await prisma.solve.findMany({
       where: { user: { role: 'MEMBER' } },
@@ -28,6 +30,10 @@ export async function GET() {
         id: true,
         username: true,
         createdAt: true,
+        // Paid hints the member opened: their cost comes off the total
+        hintUnlocks: {
+          select: { cost: true, challenge: { select: { isDraft: true } } },
+        },
         solves: {
           select: {
             id: true,
@@ -75,6 +81,11 @@ export async function GET() {
         }
       }
 
+      const hintPenalty = member.hintUnlocks
+        .filter((h) => !h.challenge.isDraft)
+        .reduce((sum, h) => sum + h.cost, 0);
+      totalPoints -= hintPenalty;
+
       const solvedCount = validSolves.length;
 
       // Latest solve timestamp (fallback to user creation date if 0 solves)
@@ -95,6 +106,7 @@ export async function GET() {
         speedBonus: totalSpeedBonus,
         firstBloodBonus: totalFirstBloodBonus,
         firstBloodCount,
+        hintPenalty,
         lastSolveTime: lastSolveTime.toISOString(),
       };
     });

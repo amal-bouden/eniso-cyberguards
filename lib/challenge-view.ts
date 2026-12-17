@@ -1,4 +1,5 @@
 import { getChallengeEnhancements } from './challenge-files';
+import { parseHints } from './hints';
 
 /**
  * Shapes a challenge for the API. The briefing, files, target link and hint are
@@ -18,6 +19,8 @@ export interface ChallengeRow {
   isPerUserInstance: boolean;
   isDraft: boolean;
   competition: string | null;
+  hints?: string | null;
+  maxAttempts?: number | null;
   createdAt: Date;
 }
 
@@ -26,6 +29,19 @@ export interface ViewerContext {
   isAdmin: boolean;
   isSolved: boolean;
   startedAt: Date | null;
+  // Paid hints this member has unlocked (indexes into the challenge's hints)
+  unlockedHints?: Iterable<number>;
+  // Wrong submissions this member has used (only tracked when maxAttempts > 0)
+  attemptsUsed?: number;
+}
+
+/** Paid hints as shown to one member: the text only once unlocked (admins see all). */
+function buildPaidHints(ch: ChallengeRow, viewer: ViewerContext, revealText: boolean) {
+  const unlocked = new Set(viewer.unlockedHints ?? []);
+  return parseHints(ch.hints).map((h, index) => {
+    const isUnlocked = viewer.isAdmin || unlocked.has(index);
+    return { index, cost: h.cost, unlocked: isUnlocked, text: revealText && isUnlocked ? h.text : null };
+  });
 }
 
 export function buildChallengeView(ch: ChallengeRow, viewer: ViewerContext) {
@@ -42,6 +58,8 @@ export function buildChallengeView(ch: ChallengeRow, viewer: ViewerContext) {
     createdAt: ch.createdAt,
     competition: ch.competition || 'workshop',
     startedAt: viewer.startedAt ? viewer.startedAt.toISOString() : null,
+    maxAttempts: ch.maxAttempts || 0,
+    attemptsLeft: ch.maxAttempts ? Math.max(0, ch.maxAttempts - (viewer.attemptsUsed || 0)) : null,
   };
 
   const files = enhancement?.files || [];
@@ -59,6 +77,7 @@ export function buildChallengeView(ch: ChallengeRow, viewer: ViewerContext) {
       fileCount: files.length,
       hasTarget: !!instanceUrl,
       hasHint: !!ch.hint,
+      paidHints: buildPaidHints(ch, viewer, false),
     };
   }
 
@@ -87,5 +106,6 @@ export function buildChallengeView(ch: ChallengeRow, viewer: ViewerContext) {
     fileCount: files.length,
     hasTarget: !!instanceUrl,
     hasHint: !!ch.hint,
+    paidHints: buildPaidHints(ch, viewer, true),
   };
 }

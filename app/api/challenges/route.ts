@@ -3,13 +3,9 @@ import { prisma } from '@/lib/prisma';
 import { checkSameOrigin, getSessionUser } from '@/lib/auth';
 import { generateSalt, hashFlag } from '@/lib/crypto';
 import { buildChallengeView } from '@/lib/challenge-view';
-import { SQUAD_COMPETITION, getSquadEventStatus, serializeStatus } from '@/lib/competition';
+import { SQUAD_COMPETITION, getSquadEventStatus, normalizeCompetition, serializeStatus } from '@/lib/competition';
 import { ensureDatabaseInitialized } from '@/lib/db-auto-init';
 
-const COMPETITIONS = ['workshop', 'gh0st-medal'];
-function normalizeCompetition(value: unknown): string {
-  return typeof value === 'string' && COMPETITIONS.includes(value) ? value : 'workshop';
-}
 
 export async function GET(req: NextRequest) {
   try {
@@ -34,6 +30,8 @@ export async function GET(req: NextRequest) {
         isPerUserInstance: true,
         isDraft: true,
         competition: true,
+        hints: true,
+        maxAttempts: true,
         createdAt: true,
         solves: {
           orderBy: { solvedAt: 'asc' },
@@ -56,6 +54,8 @@ export async function GET(req: NextRequest) {
 
     let userTeamId: string | null = null;
     const startMap = new Map<string, Date>();
+    const hintMap = new Map<string, number[]>();
+    const attemptMap = new Map<string, number>();
     if (user?.userId) {
       const dbUser = await prisma.user.findUnique({
         where: { id: user.userId },
@@ -68,6 +68,22 @@ export async function GET(req: NextRequest) {
         select: { challengeId: true, startedAt: true },
       });
       for (const st of starts) startMap.set(st.challengeId, st.startedAt);
+
+      const unlocks = await prisma.hintUnlock.findMany({
+        where: { userId: user.userId },
+        select: { challengeId: true, hintIndex: true },
+      });
+      for (const u of unlocks) {
+        if (!hintMap.has(u.challengeId)) hintMap.set(u.challengeId, []);
+        hintMap.get(u.challengeId)!.push(u.hintIndex);
+      }
+
+      const attempts = await prisma.flagAttempt.groupBy({
+        by: ['challengeId'],
+        where: { userId: user.userId },
+        _count: { _all: true },
+      });
+      for (const a of attempts) attemptMap.set(a.challengeId, a._count._all);
     }
 
     // Solve counts, first blood, and the challenge view (locked until the member presses Start)
@@ -94,6 +110,8 @@ export async function GET(req: NextRequest) {
           isAdmin,
           isSolved: isSolvedByCurrentUser,
           startedAt: startMap.get(ch.id) ?? null,
+          unlockedHints: hintMap.get(ch.id),
+          attemptsUsed: attemptMap.get(ch.id) ?? 0,
         }),
         solveCount,
         firstBlood,

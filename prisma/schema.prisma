@@ -24,6 +24,8 @@ model User {
   teamId        String?
   isCaptain     Boolean      @default(false)
   starts        ChallengeStart[]
+  hintUnlocks   HintUnlock[]
+  flagAttempts  FlagAttempt[]
 }
 
 model Team {
@@ -48,10 +50,14 @@ model Challenge {
   instanceUrl       String?  // Base target URL / host e.g. https://challs.cyberguards.io/web101 or nc pwn.cyberguards.io 9000
   isPerUserInstance Boolean  @default(true) // Generates unique user instance link e.g. https://{username}-web101.challs.cyberguards.io
   isDraft           Boolean  @default(true)
-  competition       String   @default("workshop") // "gh0st-medal" vs "workshop"
+  competition       String   @default("workshop") // "workshop" | "gh0st-medal" | "event-sabotage"
+  hints             String?  // JSON [{ "text": string, "cost": number }]: paid hints, text sent only after unlocking
+  maxAttempts       Int      @default(0) // 0 = unlimited wrong submissions
   createdAt         DateTime @default(now())
   solves            Solve[]
   starts            ChallengeStart[]
+  hintUnlocks       HintUnlock[]
+  flagAttempts      FlagAttempt[]
 }
 
 model Solve {
@@ -100,4 +106,30 @@ model Setting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+// A paid hint a member has opened. Its cost is subtracted from their score.
+model HintUnlock {
+  id          String    @id @default(cuid())
+  userId      String
+  challengeId String
+  hintIndex   Int
+  cost        Int
+  unlockedAt  DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, challengeId, hintIndex])
+}
+
+// A wrong flag submission, recorded only for challenges with a maxAttempts limit.
+model FlagAttempt {
+  id          String    @id @default(cuid())
+  userId      String
+  challengeId String
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@index([userId, challengeId])
 }

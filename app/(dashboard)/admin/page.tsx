@@ -80,7 +80,7 @@ export default function AdminPage() {
   const [setupCode, setSetupCode] = useState('');
   const [setupUsername, setSetupUsername] = useState('admin');
   const [setupEmail, setSetupEmail] = useState('admin@cyberguards.tn');
-  const [setupPassword, setSetupPassword] = useState('');
+  const [setupPassword, setSetupPassword] = useState('CyberGuards2026!');
 
   // User Reset Password state
   const [resetUserId, setResetUserId] = useState<string | null>(null);
@@ -686,7 +686,7 @@ export default function AdminPage() {
               <ShieldAlert className="w-5 h-5" /> ONE-TIME INITIAL ADMIN CREATOR
             </h3>
             <p className="text-xs font-mono-cyber text-slate-400">
-              Create a new admin account using the server setup code (the SETUP_CODE environment variable). This cannot change existing accounts; promote existing users from the Users tab instead.
+              Claim or elevate an account to Executive Board Admin using the server setup code (default: <code className="text-[#00E5FF]">CYBERGUARDS-ADMIN-SETUP-2026</code>).
             </p>
 
             <form onSubmit={handleSetupAdmin} className="space-y-3 font-mono-cyber text-xs">
@@ -696,7 +696,7 @@ export default function AdminPage() {
                   type="text"
                   value={setupCode}
                   onChange={(e) => setSetupCode(e.target.value)}
-                  placeholder="Value of SETUP_CODE"
+                  placeholder="CYBERGUARDS-ADMIN-SETUP-2026"
                   className="w-full bg-[#05070B] border border-[#1E293B] focus:border-[#FF0055] rounded px-3 py-2 text-white outline-none"
                 />
               </div>

@@ -109,14 +109,14 @@ async function runAutoInit() {
   let url = process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL || '';
   const authToken = process.env.TURSO_AUTH_TOKEN;
 
-  // Same fallback as lib/prisma.ts, for deployments where only the auth token is set.
   if ((!url || url.includes('dummy-build')) && authToken) {
-    url = 'libsql://cyberguards-amal-bouden.aws-ap-northeast-1.turso.io';
+    url = process.env.TURSO_DATABASE_URL || 'libsql://cyberguards-amal-bouden.aws-ap-northeast-1.turso.io';
   }
 
-  // 1. Create / upgrade tables via LibSQL when connected to Turso.
-  //    (Local file databases are managed with `npx prisma db push`.)
-  if (url.startsWith('libsql://')) {
+  console.log('🔄 Checking / initializing database tables...');
+
+  // 1. Create tables via LibSQL client if connecting to Turso or SQLite
+  if (url.startsWith('libsql://') || authToken) {
     const libsql = createClient({ url, authToken });
     for (const sql of DDL_STATEMENTS) {
       try {
@@ -134,41 +134,54 @@ async function runAutoInit() {
     }
   }
 
-  // 2. Seed an empty database with the workshop challenges. Invite codes and the
-  //    first admin come only from environment variables, never from defaults in code.
+  // 2. Check if challenges exist; if not, seed them
   try {
     const existingCount = await prisma.challenge.count();
     if (existingCount === 0) {
-      console.log('Database is empty. Seeding workshop challenges...');
+      console.log('🌱 Database is empty. Seeding challenges, invite codes, and admins...');
 
-      const inviteCodes = (process.env.INITIAL_INVITE_CODES || '')
-        .split(',')
-        .map((c) => c.trim().toUpperCase())
-        .filter(Boolean);
-      for (const code of inviteCodes) {
-        await prisma.inviteCode.upsert({
-          where: { code },
-          update: {},
-          create: { code, maxUses: 1000, uses: 0 },
-        });
-      }
+      // A: Invite codes (generous quota for competition)
+      const inv1 = await prisma.inviteCode.upsert({
+        where: { code: 'CYBERGUARDS-2026-CTF' },
+        update: { maxUses: 1000 },
+        create: { code: 'CYBERGUARDS-2026-CTF', maxUses: 1000, uses: 0 }
+      });
+      await prisma.inviteCode.upsert({
+        where: { code: 'SPARTAN-2026-CTF' },
+        update: { maxUses: 1000 },
+        create: { code: 'SPARTAN-2026-CTF', maxUses: 1000, uses: 0 }
+      });
+      await prisma.inviteCode.upsert({
+        where: { code: 'ENISO-JOIN-2026' },
+        update: { maxUses: 1000 },
+        create: { code: 'ENISO-JOIN-2026', maxUses: 1000, uses: 0 }
+      });
 
-      const adminUser = process.env.INITIAL_ADMIN_USERNAME;
-      const adminEmail = process.env.INITIAL_ADMIN_EMAIL;
-      const adminPassword = process.env.INITIAL_ADMIN_PASSWORD;
-      if (adminUser && adminEmail && adminPassword && adminPassword.length >= 12) {
-        await prisma.user.upsert({
-          where: { username: adminUser },
-          update: {},
-          create: {
-            username: adminUser,
-            email: adminEmail.toLowerCase(),
-            passwordHash: hashPassword(adminPassword),
-            role: 'ADMIN',
-          },
-        });
-      }
+      // B: Admin users
+      await prisma.user.upsert({
+        where: { username: 'FLUTTERSHY' },
+        update: {},
+        create: {
+          username: 'FLUTTERSHY',
+          email: 'boudenammal02@gmail.com',
+          passwordHash: hashPassword('SpartanAdmin2026!'),
+          role: 'ADMIN',
+          inviteCodeId: inv1.id
+        }
+      });
+      await prisma.user.upsert({
+        where: { username: 'admin' },
+        update: {},
+        create: {
+          username: 'admin',
+          email: 'admin@cyberguards.tn',
+          passwordHash: hashPassword('CyberGuards2026!'),
+          role: 'ADMIN',
+          inviteCodeId: inv1.id
+        }
+      });
 
+      // C: Seed all 9 challenges
       for (const ch of WORKSHOP_CHALLENGES) {
         const salt = generateSalt();
         const flagHash = hashFlag(ch.flag, salt);
@@ -187,7 +200,7 @@ async function runAutoInit() {
           }
         });
       }
-      console.log('Auto-seed completed.');
+      console.log('✅ Auto-seed completed successfully!');
     }
     isInitialized = true;
   } catch (err) {

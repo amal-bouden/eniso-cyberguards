@@ -94,3 +94,10 @@ model ChallengeStart {
 
   @@unique([userId, challengeId])
 }
+
+// Small key/value store for platform settings (e.g. when the squad event ends).
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

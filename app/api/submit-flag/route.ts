@@ -4,6 +4,7 @@ import { checkSameOrigin, getSessionUser } from '@/lib/auth';
 import { hashFlag } from '@/lib/crypto';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { calculateScore, formatSolveDuration } from '@/lib/scoring';
+import { SQUAD_COMPETITION, getSquadEventStatus } from '@/lib/competition';
 
 export async function POST(req: NextRequest) {
   if (!checkSameOrigin(req)) {
@@ -98,8 +99,22 @@ export async function POST(req: NextRequest) {
       select: { id: true, teamId: true },
     });
 
-    // If challenge belongs to gh0st-medal competition and user is in a team, check team solve
-    if (dbUser?.teamId && challenge.competition === 'gh0st-medal') {
+    // Squad event rules: while it is live you need a squad and one solve counts for
+    // the whole squad. After it ends the challenges are solo practice for everyone.
+    const isSquadChallenge = challenge.competition === SQUAD_COMPETITION;
+    const squadEventLive = isSquadChallenge ? !(await getSquadEventStatus()).ended : false;
+
+    if (squadEventLive && !dbUser?.teamId) {
+      return NextResponse.json(
+        {
+          status: 'team_required',
+          message: 'SQUAD REQUIRED: Operation Gh0st Medal is a team event. Create or join a squad to submit. Solo play opens when the event ends.',
+        },
+        { status: 403 }
+      );
+    }
+
+    if (squadEventLive && dbUser?.teamId) {
       const existingTeamSolve = await prisma.solve.findFirst({
         where: {
           challengeId: challenge.id,
@@ -143,7 +158,8 @@ export async function POST(req: NextRequest) {
         data: {
           userId: user.userId,
           challengeId: challenge.id,
-          teamId: dbUser?.teamId || null,
+          // After the squad event, solves are personal and no longer count for the team.
+          teamId: isSquadChallenge && !squadEventLive ? null : dbUser?.teamId || null,
           points: baseCalc.totalPoints,
           basePoints: baseCalc.basePoints,
           speedBonus: baseCalc.speedBonus,

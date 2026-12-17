@@ -33,6 +33,7 @@ export default function TeamBar({ onTeamUpdated }: TeamBarProps) {
   const [error, setError] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [squadEventEnded, setSquadEventEnded] = useState(false);
 
   const fetchTeam = async () => {
     try {
@@ -40,6 +41,7 @@ export default function TeamBar({ onTeamUpdated }: TeamBarProps) {
       if (res.ok) {
         const data = await res.json();
         setTeam(data.team || null);
+        setSquadEventEnded(!!data.squadEvent?.ended);
       }
     } catch {
       setTeam(null);
@@ -128,6 +130,11 @@ export default function TeamBar({ onTeamUpdated }: TeamBarProps) {
                 <span className="text-[10px] font-mono-code font-bold uppercase tracking-wider text-blue-400 px-2 py-0.5 rounded bg-blue-950/80 border border-blue-800/60">
                   OPERATION GH0ST MEDAL SQUAD
                 </span>
+                {squadEventEnded && (
+                  <span className="text-[10px] font-mono-code text-slate-300 px-1.5 py-0.5 rounded bg-slate-800/80 border border-slate-600/60">
+                    EVENT ENDED: SCORES FROZEN
+                  </span>
+                )}
                 {team.isCaptain && (
                   <span className="text-[10px] font-mono-code text-amber-300 flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-950/60 border border-amber-800/60">
                     <Crown className="w-3 h-3 text-amber-400" /> SQUAD CAPTAIN
@@ -190,12 +197,20 @@ export default function TeamBar({ onTeamUpdated }: TeamBarProps) {
             <div>
               <h3 className="text-sm font-mono-code font-bold text-white tracking-tight flex items-center gap-2">
                 <span>OPERATION GH0ST MEDAL: TEAM MODE</span>
-                <span className="text-[10px] text-emerald-400 font-medium px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-800/60">
-                  ACTIVE COMPETITION
-                </span>
+                {squadEventEnded ? (
+                  <span className="text-[10px] text-slate-300 font-medium px-2 py-0.5 rounded bg-slate-800/80 border border-slate-600/60">
+                    EVENT ENDED
+                  </span>
+                ) : (
+                  <span className="text-[10px] text-emerald-400 font-medium px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-800/60">
+                    ACTIVE COMPETITION
+                  </span>
+                )}
               </h3>
               <p className="text-xs font-mono-code text-slate-400 mt-0.5">
-                Form a squad with up to 5 operatives. Shared solves will count toward the Team Scoreboard.
+                {squadEventEnded
+                  ? 'The squad event is over and the Team Scoreboard is frozen. Its challenges are now open for solo practice.'
+                  : 'Form a squad with up to 5 operatives to play. Shared solves count toward the Team Scoreboard. Solo play opens when the event ends.'}
               </p>
             </div>
           </div>

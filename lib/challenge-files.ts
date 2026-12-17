@@ -274,6 +274,107 @@ Hints:
     ],
   },
 
+  // Workshop Round 2 (individual)
+  'Block Party': {
+    category: 'Crypto',
+    targetUrl: '/workshop/13-crypto-ecb-penguin/index.html',
+    fullDescription: `A developer encrypted a sensitive image using AES-128 in ECB mode. They thought "AES is unbreakable" and called it a day.
+
+They were right that AES is strong. They were very wrong about ECB.
+
+Alongside the encrypted image, we intercepted a second file: flag.enc, the flag encrypted with a simple XOR. The XOR key is derived from a word hidden in this challenge. Find it.
+
+Open the challenge page for the images and hints.`,
+    files: [
+      { name: 'encrypted_lock.png', path: '/workshop/13-crypto-ecb-penguin/encrypted_lock.png', size: '1.8 KB', type: 'image/png', description: 'The AES-128-ECB "encrypted" image', isImage: true },
+      { name: 'flag.enc', path: '/workshop/13-crypto-ecb-penguin/flag.enc', size: '24 B', type: 'application/octet-stream', description: 'XOR-encrypted flag bytes' },
+    ],
+  },
+
+  'Double Trouble': {
+    category: 'Crypto',
+    targetUrl: '/workshop/14-crypto-rsa-common-mod/index.html',
+    fullDescription: `A lazy sysadmin generated one RSA key pair and used the same modulus n to create two public keys with different exponents (e1 = 17 and e2 = 65537). Then they encrypted the same secret message with both keys and sent both ciphertexts over the network.
+
+You intercepted both. No need to factor n. No need to brute force anything. There's a pure-math attack that recovers the plaintext from just n, e1, e2, c1 and c2.
+
+Find the message.`,
+    files: [
+      { name: 'challenge.txt', path: '/workshop/14-crypto-rsa-common-mod/challenge.txt', size: '634 B', type: 'text/plain', description: 'n, both exponents and both ciphertexts' },
+    ],
+  },
+
+  'Pixel Alphabet': {
+    category: 'Crypto',
+    targetUrl: '/workshop/15-crypto-substitution/index.html',
+    fullDescription: `A paranoid developer hid a substitution cipher key inside an image: a 26-pixel-wide colour strip where each pixel encodes one mapping of the cipher alphabet.
+
+The pixel at column i (0-indexed, left to right) stands for the ciphertext letter chr(65 + i). Its red channel value is the ASCII code of the matching plaintext letter.
+
+Extract the mapping from key_strip.png and decrypt the intercepted transmission. The flag is inside, encrypted with the same cipher.`,
+    files: [
+      { name: 'key_strip.png', path: '/workshop/15-crypto-substitution/key_strip.png', size: '149 B', type: 'image/png', description: '26x50 pixel key strip (zoom in, it is tiny)', isImage: true },
+      { name: 'intercepted.txt', path: '/workshop/15-crypto-substitution/intercepted.txt', size: '302 B', type: 'text/plain', description: 'The intercepted transmission' },
+    ],
+  },
+
+  'Broken Access': {
+    category: 'Web',
+    targetUrl: '/workshop/16-web-idor/index.html',
+    fullDescription: `You're logged into InternHub as a regular intern (user 42). The portal loads your profile from an API endpoint.
+
+The developer forgot to check whether the requesting user is authorized to view the requested profile. Can you access another user's data?
+
+The admin account has a very interesting secret_note field. Find it.
+
+Click "Launch Target" to open the live staff portal.`,
+    files: [],
+  },
+
+  'Render Farm': {
+    category: 'Web',
+    targetUrl: '/workshop/17-web-ssti/index.html',
+    fullDescription: `A developer built a quick template engine for generating personalized messages. It supports basic variable substitution with {{variable}} syntax.
+
+But they also added a few special expressions that get evaluated, and they were very careless about which ones they allow. The engine has access to an internal config object that holds some sensitive values.
+
+Poke around. See what you can make it render.`,
+    files: [],
+  },
+
+  'Cookie Monster': {
+    category: 'Web',
+    targetUrl: '/workshop/18-web-cookie-forge/index.html',
+    fullDescription: `A web app stores session data in a client-side cookie encoded as a base64 JSON object. The server reads it, decodes it, and trusts whatever role it says: no signature, no verification.
+
+You're authenticated as a regular user. The admin dashboard is locked behind a role check. Forge a cookie that makes the server think you're an admin.`,
+    files: [],
+  },
+
+  'Two Faces': {
+    category: 'Forensics',
+    targetUrl: '/workshop/19-misc-polyglot/index.html',
+    fullDescription: `A whistleblower sent us a file called certificate.png. It opens fine as an image: just a boring certificate.
+
+But our analyst says the file is suspiciously large for what it shows. Something else might be hiding inside it.
+
+Investigate. Files aren't always what they claim to be. You'll need to download it and analyze it with real tools.`,
+    files: [
+      { name: 'certificate.png', path: '/workshop/19-misc-polyglot/certificate.png', size: '2.7 KB', type: 'image/png', description: 'The suspicious certificate', isImage: true },
+    ],
+  },
+
+  'Chain Reaction': {
+    category: 'Misc',
+    targetUrl: '/workshop/20-misc-cipher-chain/index.html',
+    fullDescription: `We intercepted a packet from a suspicious internal service using a custom protocol called CGIMP v1.2. The payload is encrypted, but the protocol documentation is surprisingly helpful about how it works.
+
+Analyze the capture file, extract the payload, and work through the encryption layers to recover the hidden message. There are two layers to strip. The protocol notes tell you exactly what they are.`,
+    files: [
+      { name: 'capture.txt', path: '/workshop/20-misc-cipher-chain/capture.txt', size: '1.2 KB', type: 'text/plain', description: 'Hex dump and field breakdown of the captured packet' },
+    ],
+  },
+
   // ECCC 2026 - Operation Gh0st Medal
   'Broken Poster': {
     category: 'Forensics',

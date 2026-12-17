@@ -49,6 +49,11 @@ export default function ChallengeGrid({
 
   const gh0stCount = challenges.filter((c) => c.competition === 'gh0st-medal').length;
   const workshopCount = challenges.filter((c) => (c.competition || 'workshop') === 'workshop').length;
+  const sumPoints = (comp: string) =>
+    challenges
+      .filter((c) => (c.competition || 'workshop') === comp)
+      .reduce((sum, c) => sum + c.points, 0)
+      .toLocaleString('en-US');
 
   const filteredChallenges = challenges.filter((c) => {
     const comp = c.competition || 'workshop';
@@ -89,7 +94,7 @@ export default function ChallengeGrid({
           <Medal className="w-3.5 h-3.5 shrink-0" />
           <span>OPERATION GH0ST MEDAL</span>
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-950/80 border border-blue-400/40 text-blue-200">
-            {gh0stCount} CHALLENGES • 2,600 PTS
+            {gh0stCount} CHALLENGES • {sumPoints('gh0st-medal')} PTS
           </span>
         </button>
 
@@ -103,7 +108,7 @@ export default function ChallengeGrid({
           <FlaskConical className="w-3.5 h-3.5 shrink-0" />
           <span>ACADEMY LAB</span>
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300">
-            {workshopCount} WARMUPS • 2,650 PTS
+            {workshopCount} CHALLENGES • {sumPoints('workshop')} PTS
           </span>
         </button>
 

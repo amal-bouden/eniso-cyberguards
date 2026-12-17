@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>InternHub | CyberGuards CTF</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1117;color:#c9d1d9;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+.topbar{background:#161b22;border-bottom:1px solid #30363d;padding:.7rem 2rem;display:flex;justify-content:space-between;align-items:center}
+.topbar .logo{color:#58a6ff;font-weight:700;font-size:1.1rem}
+.topbar .user{font-size:.82rem;color:#8b949e}
+.container{max-width:900px;margin:0 auto;padding:2rem}
+.card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:1.5rem;margin-bottom:1.5rem}
+.card h2{color:#79c0ff;font-size:.95rem;margin-bottom:1rem;text-transform:uppercase;letter-spacing:1px}
+p{line-height:1.7;margin-bottom:.8rem}
+.profile-box{background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:1rem 1.2rem;font-family:monospace;font-size:.85rem}
+.profile-box .row{display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid #21262d}
+.profile-box .row:last-child{border-bottom:none}
+.profile-box .key{color:#8b949e}
+.profile-box .val{color:#c9d1d9}
+.profile-box .val.secret{color:#f85149;font-weight:bold;filter:blur(5px);cursor:pointer;user-select:none;transition:filter .3s}
+.profile-box .val.secret.revealed{filter:none}
+.url-bar{background:#0d1117;border:1px solid #30363d;border-radius:20px;padding:.4rem 1rem;font-family:monospace;font-size:.82rem;color:#8b949e;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.url-bar span{color:#3fb950}
+input.id-input{background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#c9d1d9;padding:.4rem .7rem;font-family:monospace;font-size:.88rem;width:80px;text-align:center}
+input.id-input:focus{outline:none;border-color:#58a6ff}
+button.go{background:#1f6feb;color:#fff;border:none;border-radius:6px;padding:.4rem .9rem;cursor:pointer;font-size:.85rem}
+button.go:hover{background:#388bfd}
+.badge{display:inline-block;background:#21262d;border:1px solid #30363d;border-radius:12px;padding:2px 10px;font-size:.75rem;color:#8b949e;margin-bottom:1.5rem}
+.badge span{color:#f0883e;font-weight:bold}
+.hint-box{background:#1c2128;border:1px solid #3d444d;border-left:4px solid #f0883e;border-radius:6px;padding:.9rem 1rem;margin:.6rem 0;font-size:.88rem}
+.hint-box strong{color:#f0883e}
+details{margin:.4rem 0}
+details summary{cursor:pointer;color:#8b949e;font-size:.87rem;padding:.35rem 0;user-select:none}
+details summary:hover{color:#c9d1d9}
+.flag-wrap{display:flex;gap:.5rem;margin-top:1rem}
+.flag-wrap input{flex:1;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#c9d1d9;padding:.5rem .8rem;font-family:monospace;font-size:.88rem}
+.flag-wrap input:focus{outline:none;border-color:#58a6ff}
+.flag-wrap button{background:#1f6feb;color:#fff;border:none;border-radius:6px;padding:.5rem 1.2rem;cursor:pointer;font-size:.88rem}
+.flag-wrap button:hover{background:#388bfd}
+#res{margin-top:.5rem;font-size:.87rem}
+.ok{color:#3fb950}.no{color:#f85149}
+h1{color:#58a6ff;font-size:1.8rem;margin-bottom:.4rem}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">🏢 InternHub — Staff Portal</div>
+  <div class="user">Logged in as: <strong style="color:#c9d1d9">intern_42</strong> &nbsp;(user_id: 42)</div>
+</div>
+
+<div class="container">
+<h1>🪪 Broken Access</h1>
+<div class="badge">Category: <span>Web</span> &nbsp;|&nbsp; Difficulty: <span>Medium</span> &nbsp;|&nbsp; Points: <span>200</span></div>
+
+<div class="card">
+<h2>📖 Challenge Brief</h2>
+<p>You're logged into <strong>InternHub</strong> as a regular intern. The portal loads your profile from an API endpoint:</p>
+<div class="url-bar">🌐 <span>/api/users/<strong id="cur-uid">42</strong>/profile</span></div>
+<p>The developer forgot to check whether the requesting user is <em>authorized</em> to view the requested profile. Can you access another user's data?</p>
+<p>The admin account has a very interesting <code>secret_note</code> field. Find it.</p>
+</div>
+
+<div class="card">
+<h2>🖥️ Live API Explorer</h2>
+<p style="font-size:.85rem;color:#8b949e;margin-bottom:.8rem">Change the user ID and fetch their profile:</p>
+<div style="display:flex;align-items:center;gap:.7rem;margin-bottom:1rem">
+  <div class="url-bar" style="margin:0;flex:1">🌐 /api/users/<input class="id-input" id="uid-input" type="number" value="42" min="1" max="999">/profile</div>
+  <button class="go" onclick="fetchProfile()">Fetch →</button>
+</div>
+<div id="profile-out"></div>
+</div>
+
+<div class="card">
+<h2>💡 Hints</h2>
+<details><summary>💡 Hint 1 — What is IDOR? (click to reveal)</summary>
+<div class="hint-box"><strong>Hint 1:</strong> IDOR = <strong>Insecure Direct Object Reference</strong>. It happens when an application uses a user-controlled value (like an ID in a URL) to fetch a resource, without checking whether the current user is authorized to access <em>that specific resource</em>. Try changing the user ID in the request to access other users' profiles.</div></details>
+
+<details><summary>💡 Hint 2 — Which user ID should I try? (click to reveal)</summary>
+<div class="hint-box"><strong>Hint 2:</strong> Admin accounts typically have low user IDs. Try IDs 1 through 10. The admin's profile will have a <code>secret_note</code> field that regular user profiles don't expose.</div></details>
+
+<details><summary>💡 Hint 3 — Where's the flag? (click to reveal)</summary>
+<div class="hint-box"><strong>Hint 3:</strong> Fetch the admin profile (user ID 1). The <code>secret_note</code> field contains a base64-encoded string. Decode it to get the flag.</div></details>
+</div>
+
+<div class="card">
+<h2>🚩 Submit Flag</h2>
+<div class="flag-wrap">
+<input id="f" type="text" placeholder="ECCC{...}" autocomplete="off" spellcheck="false">
+<button onclick="chk()">Submit</button>
+</div>
+<div id="res"></div>
+</div>
+</div>
+
+<script>
+// The profile API is real: /api/ctf-targets/internhub/users/{id}/profile
+// (it really forgets to check who is asking).
+function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+async function fetchProfile() {
+  const uid = parseInt(document.getElementById('uid-input').value);
+  const out = document.getElementById('profile-out');
+  out.innerHTML = '<div style="color:#8b949e;font-size:.85rem">Fetching /api/users/' + esc(uid) + '/profile...</div>';
+
+  let res, user;
+  try {
+    res = await fetch('/api/ctf-targets/internhub/users/' + encodeURIComponent(uid) + '/profile');
+    user = await res.json();
+  } catch (e) {
+    out.innerHTML = '<div style="color:#f85149;font-size:.85rem">Network error. Try again.</div>';
+    return;
+  }
+
+  if (!res.ok) {
+    out.innerHTML = `<div style="background:#2d1516;border:1px solid #f85149;border-radius:6px;padding:.8rem 1rem;font-family:monospace;font-size:.82rem;color:#f85149">
+      ${esc(JSON.stringify(user))}
+    </div>`;
+    return;
+  }
+
+  const isAdmin = user.user_id === 1;
+  const fields = Object.entries(user).map(([k, v]) => {
+    let valHtml = `<span class="val">${esc(v)}</span>`;
+    if (k === 'secret_note') {
+      valHtml = `<span class="val secret" onclick="this.classList.toggle('revealed')" title="click to reveal">${esc(v)}</span>`;
+    }
+    return `<div class="row"><span class="key">${esc(k)}</span>${valHtml}</div>`;
+  }).join('');
+
+  out.innerHTML = `
+    <div style="font-size:.78rem;color:#8b949e;margin-bottom:.5rem">GET /api/users/${esc(uid)}/profile → ${res.status} OK ${isAdmin ? '<span style="color:#f85149;font-weight:bold">⚠ ADMIN PROFILE</span>' : ''}</div>
+    <div class="profile-box">${fields}</div>
+    ${isAdmin ? '<div style="margin-top:.6rem;font-size:.8rem;color:#f0883e">⚠ Note: secret_note field exposed — this user is an admin and their data should be restricted!</div>' : ''}
+  `;
+}
+
+// Only SHA-256 hashes of accepted flags are shipped to the browser, never the flag itself.
+const FLAG_SHA256 = ['74acba6dd746d8cb2478a254ee75dd0fa9cc1e9daebe41b199121c2958ae6dd9'];
+async function sha256Hex(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function chk(){
+  const v=document.getElementById('f').value.trim();
+  const r=document.getElementById('res');
+  r.innerHTML=FLAG_SHA256.includes(await sha256Hex(v))?'<span class="ok">✅ Correct! IDOR is one of the most common and impactful web vulnerabilities.</span>':'<span class="no">❌ Wrong flag. Try fetching a different user profile.</span>';
+}
+document.getElementById('f').addEventListener('keydown',e=>{if(e.key==='Enter')chk()});
+
+// Auto-load own profile
+fetchProfile();
+</script>
+</body>
+</html>

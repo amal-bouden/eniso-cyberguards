@@ -16,9 +16,18 @@ interface ChallengeInput {
   isPerUserInstance?: boolean;
   isDraft?: boolean;
   competition?: string;
+  // Extra accepted spellings of the flag (stored as additional hashes with the same salt)
+  altFlags?: string[];
 }
 
 const COMPETITIONS = ['workshop', 'gh0st-medal'];
+
+function hashAll(c: ChallengeInput, salt: string): string {
+  const flags = [c.flag, ...(Array.isArray(c.altFlags) ? c.altFlags : [])]
+    .map((f) => String(f).trim())
+    .filter(Boolean);
+  return [...new Set(flags)].map((f) => hashFlag(f, salt)).join(',');
+}
 
 export async function POST(req: NextRequest) {
   if (!checkSameOrigin(req)) {
@@ -71,7 +80,7 @@ export async function POST(req: NextRequest) {
         if (c.flag && c.flag.trim().length > 0) {
           const salt = generateSalt();
           updateData.flagSalt = salt;
-          updateData.flagHash = hashFlag(c.flag, salt);
+          updateData.flagHash = hashAll(c, salt);
         }
 
         await prisma.challenge.update({ where: { id: existing.id }, data: updateData });
@@ -79,7 +88,7 @@ export async function POST(req: NextRequest) {
         results.push({ title: c.title, action: 'updated' });
       } else {
         const salt = generateSalt();
-        const flagHash = hashFlag(c.flag, salt);
+        const flagHash = hashAll(c, salt);
         await prisma.challenge.create({
           data: {
             title: c.title,

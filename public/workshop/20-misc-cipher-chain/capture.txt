@@ -1,0 +1,24 @@
+=== CAPTURED PACKET ===
+Protocol: CyberGuard Internal Messaging Protocol (CGIMP) v1.2
+Timestamp: 2024-11-14 03:17:42 UTC
+Source: 10.0.1.42:4444 -> Destination: 10.0.1.100:4444
+Total Length: 51 bytes
+
+--- Raw Bytes ---
+0000  cc bd aa ff 00 00 00 2a de ad be ef ca fe b4 be  |.......*........|
+0010  00 1d 9b c5 e1 9d 95 bd d7 8a ba ce 8d da f9 98  |................|
+0020  f7 c5 ef 9e 8f 87 95 8c c1 c3 9d c3 ce db a4 00  |................|
+0030  00 14 c2                                         |...|
+
+--- Protocol Field Breakdown ---
+Offset 0x00 [4 bytes]  : Magic Header       = CC BD AA FF
+Offset 0x04 [4 bytes]  : Sequence Number    = 42 (0x0000002A)
+Offset 0x08 [8 bytes]  : Session ID         = DEADBEEFCAFEB4BE
+Offset 0x10 [2 bytes]  : Payload Length     = 29 bytes
+Offset 0x12 [29 bytes] : Payload (encrypted) = 9BC5E19D95BDD78ABACE8DDAF998F7C5EF9E8F87958CC1C39DC3CEDBA4
+Offset 0x2f [4 bytes]  : Checksum          = 0x000014c2
+
+--- Analyst Notes ---
+Payload appears encrypted. The Session ID field is the decryption key (rolling XOR).
+Post-decryption output may require additional processing.
+Per CGIMP v1.2 spec, this version uses Rail Fence encoding with rails=4 as a secondary obfuscation layer before transmission.

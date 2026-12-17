@@ -1104,7 +1104,7 @@ export default function AdminPage() {
           <div className="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 space-y-2">
             <p className="text-xs font-mono-cyber font-bold text-zinc-400 tracking-wider">EXPECTED JSON FORMAT</p>
             <pre className="text-[11px] font-mono-code text-zinc-300 overflow-x-auto leading-relaxed">{
-`[\n  {\n    "title": "My Challenge",\n    "category": "Web",\n    "description": "Find the flag...",\n    "points": 150,\n    "flag": "ECCC{my_flag_here}",\n    "hint": "Optional hint text",\n    "instanceUrl": "https://chall.example.com",\n    "isPerUserInstance": false,\n    "isDraft": false,\n    "competition": "workshop"\n  }\n]`
+`[\n  {\n    "title": "My Challenge",\n    "category": "Web",\n    "description": "Find the flag...",\n    "points": 150,\n    "flag": "ECCC{my_flag_here}",\n    "hint": "Optional hint text",\n    "instanceUrl": "https://chall.example.com",\n    "isPerUserInstance": false,\n    "isDraft": false,\n    "competition": "workshop",\n    "altFlags": ["ECCC{optional_other_spelling}"]\n  }\n]`
             }</pre>
           </div>
         </div>

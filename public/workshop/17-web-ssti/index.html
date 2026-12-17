@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Render Farm | CyberGuards CTF</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1117;color:#c9d1d9;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;padding:2rem}
+.container{max-width:900px;margin:0 auto}
+h1{color:#58a6ff;font-size:1.8rem;margin-bottom:.4rem}
+.badge{display:inline-block;background:#21262d;border:1px solid #30363d;border-radius:12px;padding:2px 10px;font-size:.75rem;color:#8b949e;margin-bottom:1.5rem}
+.badge span{color:#f0883e;font-weight:bold}
+.section{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:1.5rem;margin-bottom:1.5rem}
+.section h2{color:#79c0ff;font-size:.95rem;margin-bottom:1rem;text-transform:uppercase;letter-spacing:1px}
+p{line-height:1.7;margin-bottom:.8rem}
+.code{background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:.9rem 1.1rem;font-family:monospace;font-size:.82rem;color:#79c0ff;overflow-x:auto;margin:.7rem 0;white-space:pre-wrap}
+.hint-box{background:#1c2128;border:1px solid #3d444d;border-left:4px solid #f0883e;border-radius:6px;padding:.9rem 1rem;margin:.6rem 0;font-size:.88rem}
+.hint-box strong{color:#f0883e}
+details{margin:.4rem 0}
+details summary{cursor:pointer;color:#8b949e;font-size:.87rem;padding:.35rem 0;user-select:none}
+details summary:hover{color:#c9d1d9}
+.flag-wrap{display:flex;gap:.5rem;margin-top:1rem}
+.flag-wrap input{flex:1;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#c9d1d9;padding:.5rem .8rem;font-family:monospace;font-size:.88rem}
+.flag-wrap input:focus{outline:none;border-color:#58a6ff}
+.flag-wrap button{background:#1f6feb;color:#fff;border:none;border-radius:6px;padding:.5rem 1.2rem;cursor:pointer;font-size:.88rem}
+.flag-wrap button:hover{background:#388bfd}
+#res{margin-top:.5rem;font-size:.87rem}
+.ok{color:#3fb950}.no{color:#f85149}
+
+/* Template engine UI */
+.engine-box{background:#0d1117;border:1px solid #30363d;border-radius:8px;overflow:hidden}
+.engine-top{background:#161b22;border-bottom:1px solid #30363d;padding:.7rem 1rem;font-size:.82rem;color:#8b949e;display:flex;align-items:center;gap:.5rem}
+.engine-top span{color:#3fb950;font-weight:bold}
+.engine-body{padding:1rem}
+.engine-label{font-size:.78rem;color:#8b949e;margin-bottom:.3rem}
+textarea.tmpl{width:100%;background:#0a0d12;border:1px solid #30363d;border-radius:6px;color:#c9d1d9;padding:.7rem;font-family:monospace;font-size:.85rem;height:100px;resize:vertical}
+textarea.tmpl:focus{outline:none;border-color:#58a6ff}
+.context-row{display:flex;gap:.5rem;margin:1rem 0}
+.ctx-field{flex:1;background:#0a0d12;border:1px solid #30363d;border-radius:6px;color:#c9d1d9;padding:.5rem .7rem;font-family:monospace;font-size:.82rem}
+.ctx-field:focus{outline:none;border-color:#58a6ff}
+button.render-btn{background:#238636;color:#fff;border:none;border-radius:6px;padding:.5rem 1.2rem;cursor:pointer;font-size:.88rem;margin-top:.5rem}
+button.render-btn:hover{background:#2ea043}
+.output-box{background:#0a0d12;border:1px solid #30363d;border-radius:6px;padding:.8rem 1rem;font-family:monospace;font-size:.88rem;margin-top:.8rem;min-height:60px;white-space:pre-wrap;word-break:break-all}
+.source-hint{background:#1c2128;border:1px solid #3d444d;border-radius:6px;padding:.8rem 1rem;font-family:monospace;font-size:.78rem;color:#8b949e;margin-top:1rem}
+.source-hint strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🖨️ Render Farm</h1>
+<div class="badge">Category: <span>Web</span> &nbsp;|&nbsp; Difficulty: <span>Medium</span> &nbsp;|&nbsp; Points: <span>250</span></div>
+
+<div class="section">
+<h2>📖 Description</h2>
+<p>A developer built a quick "template engine" for generating personalized messages. It supports basic variable substitution with <code>{{variable}}</code> syntax.</p>
+<p>But they also added a few <strong>special expressions</strong> that get evaluated — and they were very careless about which ones they allow. The engine has access to an internal <code>config</code> object that holds some sensitive values.</p>
+<p>Poke around. See what you can make it render.</p>
+</div>
+
+<div class="section">
+<h2>🖥️ Template Engine — Live</h2>
+<div class="engine-box">
+  <div class="engine-top">⚙️ <span>MiniTpl v0.3</span> — Internal Message Generator</div>
+  <div class="engine-body">
+    <div class="engine-label">Template:</div>
+    <textarea class="tmpl" id="tmpl">Hello, {{name}}! Your role is: {{role}}.</textarea>
+    
+    <div class="engine-label" style="margin-top:.8rem">Context variables (name=value, one per line):</div>
+    <textarea class="tmpl" id="ctx" style="height:70px">name=Alice
+role=intern</textarea>
+    
+    <button class="render-btn" onclick="render()">▶ Render Template</button>
+    
+    <div class="engine-label" style="margin-top:.8rem">Output:</div>
+    <div class="output-box" id="output">Click "Render Template" to see output...</div>
+  </div>
+</div>
+
+<div class="source-hint">
+  <strong>Engine source (excerpt) — left in by the dev:</strong><br><br>
+  <span style="color:#79c0ff">// Built-in special expressions (evaluated, not just substituted):</span><br>
+  <span style="color:#f0883e">{{debug}}</span> → dumps all context variables<br>
+  <span style="color:#f0883e">{{config.version}}</span> → engine version string<br>
+  <span style="color:#f0883e">{{config.???}}</span> → ??? there are more config fields...<br><br>
+  <span style="color:#79c0ff">// config object has: version, env, secret_key, admin_token, flag</span>
+</div>
+</div>
+
+<div class="section">
+<h2>💡 Hints</h2>
+<details><summary>💡 Hint 1 — What is SSTI? (click to reveal)</summary>
+<div class="hint-box"><strong>Hint 1:</strong> SSTI (Server-Side Template Injection) occurs when user input is embedded directly into a template and evaluated by the engine. Here, the engine evaluates special <code>{{config.X}}</code> expressions — if you can control what X is, you might access fields the developer didn't intend to expose.</div></details>
+
+<details><summary>💡 Hint 2 — What fields does config have? (click to reveal)</summary>
+<div class="hint-box"><strong>Hint 2:</strong> The source excerpt mentions these config fields: <code>version</code>, <code>env</code>, <code>secret_key</code>, <code>admin_token</code>, and <code>flag</code>. Try using them in template expressions like <code>{{config.flag}}</code>.</div></details>
+
+<details><summary>💡 Hint 3 — Where's the flag? (click to reveal)</summary>
+<div class="hint-box"><strong>Hint 3:</strong> Use the template expression <code>{{config.flag}}</code> in the template field. The engine will evaluate it and render the flag value. The output will be base64-encoded — decode it to get the real flag.</div></details>
+</div>
+
+<div class="section">
+<h2>🚩 Submit Flag</h2>
+<div class="flag-wrap">
+<input id="f" type="text" placeholder="ECCC{...}" autocomplete="off" spellcheck="false">
+<button onclick="chk()">Submit</button>
+</div>
+<div id="res"></div>
+</div>
+</div>
+
+<script>
+// The template engine runs on the server: POST /api/ctf-targets/render-farm
+async function render() {
+  const out = document.getElementById('output');
+  out.textContent = 'Rendering...';
+  try {
+    const res = await fetch('/api/ctf-targets/render-farm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        template: document.getElementById('tmpl').value,
+        context: document.getElementById('ctx').value
+      })
+    });
+    const data = await res.json();
+    out.textContent = data.output ?? ('Error: ' + (data.error || res.status));
+  } catch (e) {
+    out.textContent = 'Network error. Try again.';
+  }
+}
+
+// Only SHA-256 hashes of accepted flags are shipped to the browser, never the flag itself.
+const FLAG_SHA256 = ['ba4c8f968a892751ba73e497ec52c16ce0cfff08236b192571796bbf2ac92e6b'];
+async function sha256Hex(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function chk(){
+  const v=document.getElementById('f').value.trim();
+  const r=document.getElementById('res');
+  r.innerHTML=FLAG_SHA256.includes(await sha256Hex(v))?'<span class="ok">✅ Correct! Never evaluate user input inside template engines without strict sandboxing.</span>':'<span class="no">❌ Wrong flag. Try different config fields in the template.</span>';
+}
+document.getElementById('f').addEventListener('keydown',e=>{if(e.key==='Enter')chk()});
+</script>
+</body>
+</html>

@@ -40,6 +40,20 @@ export default function MemberPortalHome() {
   const [inviteCodeInput, setInviteCodeInput] = useState('');
   const [showSplash, setShowSplash] = useState(true);
 
+  // Play the splash once per browser session, not on every visit to the home page.
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('cg_splash_seen')) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setShowSplash(false);
+      } else {
+        sessionStorage.setItem('cg_splash_seen', '1');
+      }
+    } catch {
+      // Storage blocked (private mode etc.): just show the splash.
+    }
+  }, []);
+
   const handleSplashComplete = () => {
     setShowSplash(false);
   };

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Block Party | CyberGuards CTF</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1117;color:#c9d1d9;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;padding:2rem}
+.container{max-width:900px;margin:0 auto}
+h1{color:#58a6ff;font-size:1.8rem;margin-bottom:.4rem}
+.badge{display:inline-block;background:#21262d;border:1px solid #30363d;border-radius:12px;padding:2px 10px;font-size:.75rem;color:#8b949e;margin-bottom:1.5rem}
+.badge span{color:#f0883e;font-weight:bold}
+.section{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:1.5rem;margin-bottom:1.5rem}
+.section h2{color:#79c0ff;font-size:.95rem;margin-bottom:1rem;text-transform:uppercase;letter-spacing:1px}
+p{line-height:1.7;margin-bottom:.8rem}
+.code{background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:.9rem 1.1rem;font-family:monospace;font-size:.82rem;color:#79c0ff;overflow-x:auto;margin:.7rem 0;white-space:pre-wrap;word-break:break-all}
+.hint-box{background:#1c2128;border:1px solid #3d444d;border-left:4px solid #f0883e;border-radius:6px;padding:.9rem 1rem;margin:.6rem 0;font-size:.88rem}
+.hint-box strong{color:#f0883e}
+details{margin:.4rem 0}
+details summary{cursor:pointer;color:#8b949e;font-size:.87rem;padding:.35rem 0;user-select:none}
+details summary:hover{color:#c9d1d9}
+.imgs{display:flex;gap:1.5rem;flex-wrap:wrap;margin:1rem 0}
+.imgs figure{flex:1;min-width:140px;text-align:center}
+.imgs img{image-rendering:pixelated;width:100%;max-width:200px;border:1px solid #30363d;border-radius:4px}
+.imgs figcaption{font-size:.78rem;color:#8b949e;margin-top:.4rem}
+a.dl{display:inline-block;background:#238636;color:#fff;text-decoration:none;padding:.45rem 1.1rem;border-radius:6px;font-size:.88rem;margin:.3rem .3rem .3rem 0}
+a.dl:hover{background:#2ea043}
+.flag-wrap{display:flex;gap:.5rem;margin-top:1rem}
+.flag-wrap input{flex:1;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#c9d1d9;padding:.5rem .8rem;font-family:monospace;font-size:.88rem}
+.flag-wrap input:focus{outline:none;border-color:#58a6ff}
+.flag-wrap button{background:#1f6feb;color:#fff;border:none;border-radius:6px;padding:.5rem 1.2rem;cursor:pointer;font-size:.88rem}
+.flag-wrap button:hover{background:#388bfd}
+#res{margin-top:.5rem;font-size:.87rem}
+.ok{color:#3fb950}.no{color:#f85149}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🧱 Block Party</h1>
+<div class="badge">Category: <span>Crypto</span> &nbsp;|&nbsp; Difficulty: <span>Medium</span> &nbsp;|&nbsp; Points: <span>200</span></div>
+
+<div class="section">
+<h2>📖 Description</h2>
+<p>A developer encrypted a sensitive image using <strong>AES-128 in ECB mode</strong>. They thought "AES is unbreakable" and called it a day.</p>
+<p>They were right that AES is strong. They were very wrong about ECB.</p>
+<p>Alongside the encrypted image, we intercepted a second file: <code>flag.enc</code> — the flag encrypted with a simple XOR. The XOR key is derived from a word hidden in this challenge. Find it.</p>
+</div>
+
+<div class="section">
+<h2>🖼️ Files</h2>
+<div class="imgs">
+  <figure>
+    <img src="original_lock.png" alt="Original image">
+    <figcaption>original_lock.png<br>(what it looks like unencrypted)</figcaption>
+  </figure>
+  <figure>
+    <img src="encrypted_lock.png" alt="ECB encrypted image">
+    <figcaption>encrypted_lock.png<br>(AES-128-ECB "encrypted")</figcaption>
+  </figure>
+</div>
+<a class="dl" href="encrypted_lock.png" download>⬇ encrypted_lock.png</a>
+<a class="dl" href="flag.enc" download>⬇ flag.enc</a>
+<p style="margin-top:.8rem;font-size:.88rem;color:#8b949e">flag.enc is the flag bytes XOR'd with <code>sha256("ECBLOCK")[:flag_length]</code>. The word <strong>ECBLOCK</strong> is your XOR key seed.</p>
+</div>
+
+<div class="section">
+<h2>💡 Hints</h2>
+<details><summary>💡 Hint 1 — Why is the shape still visible? (click to reveal)</summary>
+<div class="hint-box"><strong>Hint 1:</strong> ECB (Electronic CodeBook) mode encrypts each 16-byte block <em>independently</em> with no randomness between blocks. Identical plaintext blocks always produce identical ciphertext blocks. So regions of the image that have the same pixel values (like a solid white background or solid black fill) encrypt to the same output — preserving visual patterns even after "encryption."</div></details>
+
+<details><summary>💡 Hint 2 — How do I decrypt flag.enc? (click to reveal)</summary>
+<div class="hint-box"><strong>Hint 2:</strong> The XOR key is <code>sha256("ECBLOCK")</code> truncated to the length of the encrypted flag. In Python:
+<div class="code">import hashlib
+key_seed = hashlib.sha256(b"ECBLOCK").digest()
+enc = open("flag.enc", "rb").read()
+flag = bytes(e ^ key_seed[i] for i, e in enumerate(enc))
+print(flag.decode())</div></div></details>
+
+<details><summary>💡 Hint 3 — What's the full solve? (click to reveal)</summary>
+<div class="hint-box"><strong>Hint 3:</strong> The challenge is two steps: (1) notice that ECB mode leaks structure — the shape is visible because identical blocks encrypt identically; (2) XOR-decrypt <code>flag.enc</code> using the SHA-256 of the word "ECBLOCK". No need to break AES.</div></details>
+</div>
+
+<div class="section">
+<h2>🚩 Submit Flag</h2>
+<div class="flag-wrap">
+<input id="f" type="text" placeholder="ECCC{...}" autocomplete="off" spellcheck="false">
+<button onclick="chk()">Submit</button>
+</div>
+<div id="res"></div>
+</div>
+</div>
+<script>
+// Only SHA-256 hashes of accepted flags are shipped to the browser, never the flag itself.
+const FLAG_SHA256 = ['f4cd3d131a3d379e8171f3687f946ee09e8cf2413cd7a18ceafd849ce7febdc5'];
+async function sha256Hex(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function chk(){
+  const v=document.getElementById('f').value.trim();
+  const r=document.getElementById('res');
+  r.innerHTML=FLAG_SHA256.includes(await sha256Hex(v))?'<span class="ok">✅ Correct! ECB mode is indeed a joke for image encryption.</span>':'<span class="no">❌ Wrong flag. Keep going!</span>';
+}
+document.getElementById('f').addEventListener('keydown',e=>{if(e.key==='Enter')chk()});
+</script>
+</body>
+</html>

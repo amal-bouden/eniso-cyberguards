@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chain Reaction | CyberGuards CTF</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1117;color:#c9d1d9;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;padding:2rem}
+.container{max-width:900px;margin:0 auto}
+h1{color:#58a6ff;font-size:1.8rem;margin-bottom:.4rem}
+.badge{display:inline-block;background:#21262d;border:1px solid #30363d;border-radius:12px;padding:2px 10px;font-size:.75rem;color:#8b949e;margin-bottom:1.5rem}
+.badge span{color:#f0883e;font-weight:bold}
+.section{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:1.5rem;margin-bottom:1.5rem}
+.section h2{color:#79c0ff;font-size:.95rem;margin-bottom:1rem;text-transform:uppercase;letter-spacing:1px}
+p{line-height:1.7;margin-bottom:.8rem}
+.code{background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:.9rem 1.1rem;font-family:monospace;font-size:.82rem;color:#79c0ff;overflow-x:auto;margin:.7rem 0;white-space:pre-wrap}
+.hint-box{background:#1c2128;border:1px solid #3d444d;border-left:4px solid #f0883e;border-radius:6px;padding:.9rem 1rem;margin:.6rem 0;font-size:.88rem}
+.hint-box strong{color:#f0883e}
+details{margin:.4rem 0}
+details summary{cursor:pointer;color:#8b949e;font-size:.87rem;padding:.35rem 0;user-select:none}
+details summary:hover{color:#c9d1d9}
+a.dl{display:inline-block;background:#238636;color:#fff;text-decoration:none;padding:.45rem 1.1rem;border-radius:6px;font-size:.88rem;margin:.3rem .3rem .3rem 0}
+a.dl:hover{background:#2ea043}
+.flag-wrap{display:flex;gap:.5rem;margin-top:1rem}
+.flag-wrap input{flex:1;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#c9d1d9;padding:.5rem .8rem;font-family:monospace;font-size:.88rem}
+.flag-wrap input:focus{outline:none;border-color:#58a6ff}
+.flag-wrap button{background:#1f6feb;color:#fff;border:none;border-radius:6px;padding:.5rem 1.2rem;cursor:pointer;font-size:.88rem}
+.flag-wrap button:hover{background:#388bfd}
+#res{margin-top:.5rem;font-size:.87rem}
+.ok{color:#3fb950}.no{color:#f85149}
+.steps{display:flex;gap:.5rem;margin:1rem 0;flex-wrap:wrap}
+.step{background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:.6rem .9rem;font-size:.82rem;text-align:center;flex:1;min-width:140px}
+.step .num{color:#f0883e;font-weight:bold;font-size:1rem}
+.step .name{color:#c9d1d9;margin-top:.2rem}
+.step .desc{color:#8b949e;font-size:.75rem;margin-top:.2rem}
+.arrow{color:#8b949e;font-size:1.2rem;display:flex;align-items:center}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>⛓️ Chain Reaction</h1>
+<div class="badge">Category: <span>Misc / Crypto</span> &nbsp;|&nbsp; Difficulty: <span>Medium-Hard</span> &nbsp;|&nbsp; Points: <span>350</span></div>
+
+<div class="section">
+<h2>📖 Description</h2>
+<p>We intercepted a packet from a suspicious internal service using a custom protocol called <strong>CGIMP v1.2</strong>. The payload is encrypted — but the protocol documentation is surprisingly helpful about how it works.</p>
+<p>Analyze the capture file, extract the payload, and work through the encryption layers to recover the hidden message.</p>
+<p>There are <strong>two layers</strong> you need to strip. The protocol spec tells you exactly what they are — read it carefully.</p>
+</div>
+
+<div class="section">
+<h2>🔗 Decryption Chain</h2>
+<div class="steps">
+  <div class="step"><div class="num">1</div><div class="name">Parse Packet</div><div class="desc">Extract Session ID + Payload from hex dump</div></div>
+  <div class="arrow">→</div>
+  <div class="step"><div class="num">2</div><div class="name">Rolling XOR</div><div class="desc">XOR payload bytes with Session ID (repeating)</div></div>
+  <div class="arrow">→</div>
+  <div class="step"><div class="num">3</div><div class="name">Rail Fence</div><div class="desc">Decode Rail Fence cipher (rails=4)</div></div>
+  <div class="arrow">→</div>
+  <div class="step"><div class="num">4</div><div class="name">🚩 Flag</div><div class="desc">ECCC{...}</div></div>
+</div>
+<a class="dl" href="capture.txt" download>⬇ Download capture.txt</a>
+</div>
+
+<div class="section">
+<h2>💡 Hints</h2>
+<details><summary>💡 Hint 1 — Rolling XOR: how does it work? (click to reveal)</summary>
+<div class="hint-box"><strong>Hint 1:</strong> Rolling (repeating-key) XOR: for each byte at position <code>i</code>, XOR it with <code>key[i % key_length]</code>. The Session ID field (8 bytes at offset 0x08) is the key. XOR is its own inverse, so the same operation both encrypts and decrypts.
+<div class="code">key = bytes.fromhex("DEADBEEFCAFEB4BE")
+payload_hex = "..."  # from the capture file
+payload = bytes.fromhex(payload_hex)
+decrypted = bytes(payload[i] ^ key[i % len(key)] for i in range(len(payload)))</div></div></details>
+
+<details><summary>💡 Hint 2 — Rail Fence cipher: what is it? (click to reveal)</summary>
+<div class="hint-box"><strong>Hint 2:</strong> Rail Fence is a transposition cipher. Characters are written in a zigzag pattern across N rails, then read off rail by rail. For <code>rails=4</code> and text "ABCDEFGH": rails fill as A..E.., .B.D.F.H, ..C...G.., then read top-to-bottom per rail. Use an online Rail Fence decoder or write the standard algorithm. The number of rails (4) is in the protocol spec inside <code>capture.txt</code>.</div></details>
+
+<details><summary>💡 Hint 3 — Full Python solve script (click to reveal)</summary>
+<div class="hint-box"><strong>Hint 3:</strong>
+<div class="code">def rail_fence_decode(cipher, rails):
+    n = len(cipher)
+    pattern = []
+    rail, d = 0, 1
+    for i in range(n):
+        pattern.append(rail)
+        if rail == 0: d = 1
+        elif rail == rails-1: d = -1
+        rail += d
+    indices = sorted(range(n), key=lambda i: pattern[i])
+    result = [''] * n
+    for i, ch in zip(indices, cipher):
+        result[i] = ch
+    return ''.join(result)
+
+# Step 1: values from capture.txt
+key = bytes.fromhex("DEADBEEFCAFEB4BE")
+payload_hex = "9bc5e19d95bdd78abace8ddaf998f7c5ef9e8f87958cc1c39dc3cedba4"
+payload = bytes.fromhex(payload_hex)
+
+# Step 2: Rolling XOR
+xor_out = bytes(payload[i] ^ key[i % len(key)] for i in range(len(payload)))
+print("After XOR:", xor_out.decode())
+
+# Step 3: Rail Fence decode (rails=4)
+flag = rail_fence_decode(xor_out.decode(), 4)
+print("Flag:", flag)</div></div></details>
+</div>
+
+<div class="section">
+<h2>🚩 Submit Flag</h2>
+<div class="flag-wrap">
+<input id="f" type="text" placeholder="ECCC{...}" autocomplete="off" spellcheck="false">
+<button onclick="chk()">Submit</button>
+</div>
+<div id="res"></div>
+</div>
+</div>
+<script>
+// Only SHA-256 hashes of accepted flags are shipped to the browser, never the flag itself.
+const FLAG_SHA256 = ['a497e1fc9268d45173b22ee553313865737e84c8e676cd4cb7b6ec169e3ca295'];
+async function sha256Hex(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function chk(){
+  const v=document.getElementById('f').value.trim();
+  const r=document.getElementById('res');
+  r.innerHTML=FLAG_SHA256.includes(await sha256Hex(v))?'<span class="ok">✅ Correct! Chained ciphers add layers but each layer must still be strong on its own.</span>':'<span class="no">❌ Wrong flag. Check your XOR key and rail count.</span>';
+}
+document.getElementById('f').addEventListener('keydown',e=>{if(e.key==='Enter')chk()});
+</script>
+</body>
+</html>

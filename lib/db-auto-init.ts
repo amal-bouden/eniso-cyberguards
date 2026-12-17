@@ -56,6 +56,8 @@ const DDL_STATEMENTS = [
     "isPerUserInstance" BOOLEAN NOT NULL DEFAULT true,
     "isDraft" BOOLEAN NOT NULL DEFAULT true,
     "competition" TEXT NOT NULL DEFAULT 'workshop',
+    "hints" TEXT,
+    "maxAttempts" INTEGER NOT NULL DEFAULT 0,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
   );`,
 
@@ -87,6 +89,28 @@ const DDL_STATEMENTS = [
   );`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "ChallengeStart_userId_challengeId_key" ON "ChallengeStart"("userId", "challengeId");`,
 
+  `CREATE TABLE IF NOT EXISTS "HintUnlock" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "userId" TEXT NOT NULL,
+    "challengeId" TEXT NOT NULL,
+    "hintIndex" INTEGER NOT NULL,
+    "cost" INTEGER NOT NULL,
+    "unlockedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "HintUnlock_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT "HintUnlock_challengeId_fkey" FOREIGN KEY ("challengeId") REFERENCES "Challenge" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+  );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "HintUnlock_userId_challengeId_hintIndex_key" ON "HintUnlock"("userId", "challengeId", "hintIndex");`,
+
+  `CREATE TABLE IF NOT EXISTS "FlagAttempt" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "userId" TEXT NOT NULL,
+    "challengeId" TEXT NOT NULL,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "FlagAttempt_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT "FlagAttempt_challengeId_fkey" FOREIGN KEY ("challengeId") REFERENCES "Challenge" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+  );`,
+  `CREATE INDEX IF NOT EXISTS "FlagAttempt_userId_challengeId_idx" ON "FlagAttempt"("userId", "challengeId");`,
+
   `CREATE TABLE IF NOT EXISTS "Setting" (
     "key" TEXT NOT NULL PRIMARY KEY,
     "value" TEXT NOT NULL,
@@ -100,6 +124,8 @@ const COLUMN_UPGRADES = [
   `ALTER TABLE "User" ADD COLUMN "teamId" TEXT;`,
   `ALTER TABLE "User" ADD COLUMN "isCaptain" BOOLEAN NOT NULL DEFAULT false;`,
   `ALTER TABLE "Challenge" ADD COLUMN "competition" TEXT NOT NULL DEFAULT 'workshop';`,
+  `ALTER TABLE "Challenge" ADD COLUMN "hints" TEXT;`,
+  `ALTER TABLE "Challenge" ADD COLUMN "maxAttempts" INTEGER NOT NULL DEFAULT 0;`,
   `ALTER TABLE "Solve" ADD COLUMN "points" INTEGER;`,
   `ALTER TABLE "Solve" ADD COLUMN "basePoints" INTEGER;`,
   `ALTER TABLE "Solve" ADD COLUMN "speedBonus" INTEGER;`,

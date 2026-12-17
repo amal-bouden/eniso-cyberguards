@@ -5,6 +5,7 @@ import { hashFlag } from '@/lib/crypto';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { calculateScore, formatSolveDuration } from '@/lib/scoring';
 import { SQUAD_COMPETITION, getSquadEventStatus } from '@/lib/competition';
+import { ensureDatabaseInitialized } from '@/lib/db-auto-init';
 
 export async function POST(req: NextRequest) {
   if (!checkSameOrigin(req)) {
@@ -30,6 +31,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    await ensureDatabaseInitialized();
     const body = await req.json();
     const { challengeId, flag } = body;
 
@@ -59,12 +61,40 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Challenge is in draft mode.' }, { status: 403 });
     }
 
+    // Attempt limit (e.g. the Event Day finale allows 3 tries). Counted per member,
+    // only for members who have not solved it yet. Admin tests are never limited.
+    const maxAttempts = challenge.maxAttempts || 0;
+    const limited = maxAttempts > 0 && user.role !== 'ADMIN' && !challenge.solves.some((s) => s.userId === user.userId);
+    let attemptsUsed = 0;
+    if (limited) {
+      attemptsUsed = await prisma.flagAttempt.count({ where: { userId: user.userId, challengeId: challenge.id } });
+      if (attemptsUsed >= maxAttempts) {
+        return NextResponse.json(
+          {
+            status: 'no_attempts_left',
+            message: `LOCKED: You have used all ${maxAttempts} attempts for this challenge.`,
+            attemptsLeft: 0,
+          },
+          { status: 403 }
+        );
+      }
+    }
+
     // Hash check (supports comma-separated valid hashes for alt_flags)
     const submittedHash = hashFlag(flag, challenge.flagSalt);
     const validHashes = challenge.flagHash.split(',').map((h) => h.trim());
     const isCorrect = validHashes.includes(submittedHash);
 
     if (!isCorrect) {
+      if (limited) {
+        await prisma.flagAttempt.create({ data: { userId: user.userId, challengeId: challenge.id } });
+        const attemptsLeft = Math.max(0, maxAttempts - attemptsUsed - 1);
+        return NextResponse.json({
+          status: 'incorrect',
+          message: `ACCESS DENIED: Flag submission invalid. ${attemptsLeft} attempt${attemptsLeft === 1 ? '' : 's'} left.`,
+          attemptsLeft,
+        });
+      }
       return NextResponse.json({
         status: 'incorrect',
         message: 'ACCESS DENIED: Flag submission invalid.',

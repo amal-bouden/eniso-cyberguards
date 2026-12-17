@@ -462,6 +462,98 @@ All entry doors are marked "NOTHING TO SEE HERE".
 Where do search engine web crawlers look when a site owner tells them to stay away?`,
     files: [],
   },
+
+  // ECCC Event Day Sabotage (competition "event-sabotage"): briefing text comes from the database.
+
+  "No Wi-Fi": {
+    category: "Networking",
+    targetUrl: null,
+    fullDescription: '',
+    files: [
+      { name: "01_No_WiFi.zip", path: '/challenges/01_No_WiFi.zip', size: '106 KB', type: 'application/zip', description: "Switch config + network plan" },
+    ],
+  },
+
+  "Who's on My Network?": {
+    category: "Networking",
+    targetUrl: null,
+    fullDescription: '',
+    files: [
+      { name: "02_Whos_On_My_Network.zip", path: '/challenges/02_Whos_On_My_Network.zip', size: '1.3 MB', type: 'application/zip', description: "Packet capture" },
+    ],
+  },
+
+  "Registration Down": {
+    category: "Wireshark",
+    targetUrl: null,
+    fullDescription: '',
+    files: [
+      { name: "03_Registration_Down.zip", path: '/challenges/03_Registration_Down.zip', size: '9 KB', type: 'application/zip', description: "Packet capture" },
+    ],
+  },
+
+  "Projector Hijack": {
+    category: "Wireshark",
+    targetUrl: null,
+    fullDescription: '',
+    files: [
+      { name: "04_Projector_Hijack.zip", path: '/challenges/04_Projector_Hijack.zip', size: '64 KB', type: 'application/zip', description: "Packet capture" },
+    ],
+  },
+
+  "Bot Gone Rogue": {
+    category: "Wireshark",
+    targetUrl: null,
+    fullDescription: '',
+    files: [
+      { name: "05_Bot_Gone_Rogue.zip", path: '/challenges/05_Bot_Gone_Rogue.zip', size: '11 KB', type: 'application/zip', description: "Packet capture" },
+    ],
+  },
+
+  "Badge Printer": {
+    category: "Reverse",
+    targetUrl: null,
+    fullDescription: '',
+    files: [
+      { name: "06_Badge_Printer.zip", path: '/challenges/06_Badge_Printer.zip', size: '316 KB', type: 'application/zip', description: "Linux x86-64 binary" },
+    ],
+  },
+
+  "Saboteur's Kill Switch": {
+    category: "Reverse",
+    targetUrl: null,
+    fullDescription: '',
+    files: [
+      { name: "07_Saboteur_Script.zip", path: '/challenges/07_Saboteur_Script.zip', size: '317 KB', type: 'application/zip', description: "Linux x86-64 binary" },
+    ],
+  },
+
+  "Scoreboard Lock": {
+    category: "Pwn",
+    targetUrl: null,
+    fullDescription: '',
+    files: [
+      { name: "08_Scoreboard_Lock.zip", path: '/challenges/08_Scoreboard_Lock.zip', size: '316 KB', type: 'application/zip', description: "Linux x86-64 binary" },
+    ],
+  },
+
+  "Chef's Secret Panel": {
+    category: "Pwn",
+    targetUrl: null,
+    fullDescription: '',
+    files: [
+      { name: "09_Chef_Panel.zip", path: '/challenges/09_Chef_Panel.zip', size: '316 KB', type: 'application/zip', description: "Linux x86-64 binary" },
+    ],
+  },
+
+  "Who is Kosksi Resto?": {
+    category: "Misc",
+    targetUrl: null,
+    fullDescription: '',
+    files: [
+      { name: "10_Who_Is_Kosksi_Resto.zip", path: '/challenges/10_Who_Is_Kosksi_Resto.zip', size: '1 KB', type: 'application/zip', description: "Club records + night access log" },
+    ],
+  },
 };
 
 /**

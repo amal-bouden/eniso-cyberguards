@@ -55,6 +55,11 @@ export interface ChallengeItem {
   fileCount?: number;
   hasTarget?: boolean;
   hasHint?: boolean;
+  // Paid hints: text is null until the member pays for that hint
+  paidHints?: { index: number; cost: number; unlocked: boolean; text: string | null }[];
+  // Wrong submissions allowed (0 = unlimited) and how many this member has left
+  maxAttempts?: number;
+  attemptsLeft?: number | null;
 }
 
 interface FlagSubmissionModalProps {
@@ -73,6 +78,12 @@ export default function FlagSubmissionModal({
 }: FlagSubmissionModalProps) {
   const [flag, setFlag] = useState('');
   const [showHint, setShowHint] = useState(false);
+  // Paid hints bought in this modal session (index -> text) and the one awaiting confirmation
+  const [boughtHints, setBoughtHints] = useState<Record<number, string>>({});
+  const [confirmHint, setConfirmHint] = useState<number | null>(null);
+  const [hintBusy, setHintBusy] = useState(false);
+  const [hintError, setHintError] = useState<string | null>(null);
+  const [attemptsLeftNow, setAttemptsLeftNow] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [copiedTarget, setCopiedTarget] = useState(false);
   const [downloadedFile, setDownloadedFile] = useState<string | null>(null);
@@ -109,6 +120,10 @@ export default function FlagSubmissionModal({
     setPreviewImage(null);
     setUnlockedDetails(null);
     setStartError(null);
+    setBoughtHints({});
+    setConfirmHint(null);
+    setHintError(null);
+    setAttemptsLeftNow(null);
 
     // If challenge is already solved, reveal everything with timer stopped
     if (challenge.isSolved) {
@@ -200,6 +215,33 @@ export default function FlagSubmissionModal({
   // The challenge as shown: list data plus anything unlocked by pressing Start.
   const view: ChallengeItem = unlockedDetails ? { ...challenge, ...unlockedDetails } : challenge;
 
+  // Pay for one hint: the server records the cost (taken off the score) and returns the text.
+  const handleUnlockHint = async (index: number) => {
+    if (hintBusy) return;
+    setHintBusy(true);
+    setHintError(null);
+    try {
+      const res = await fetch('/api/challenges/hint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ challengeId: challenge.id, hintIndex: index }),
+      });
+      const data = await res.json();
+      if (!res.ok || typeof data.text !== 'string') {
+        setHintError(data.error || 'Could not unlock the hint.');
+        return;
+      }
+      setBoughtHints((prev) => ({ ...prev, [index]: data.text }));
+      setConfirmHint(null);
+    } catch {
+      setHintError('Could not reach the server. Try again.');
+    } finally {
+      setHintBusy(false);
+    }
+  };
+
+  const attemptsLeft = attemptsLeftNow ?? view.attemptsLeft ?? null;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!flag.trim()) return;
@@ -222,6 +264,10 @@ export default function FlagSubmissionModal({
       if (res.status === 429) {
         setStatusMsg({ type: 'error', text: data.message });
         return;
+      }
+
+      if (typeof data.attemptsLeft === 'number') {
+        setAttemptsLeftNow(data.attemptsLeft);
       }
 
       if (data.status === 'correct' || data.status === 'admin_test') {
@@ -656,6 +702,75 @@ export default function FlagSubmissionModal({
           )
         )}
 
+        {/* Paid hints: each costs points, and the text arrives only after paying */}
+        {view.paidHints && view.paidHints.length > 0 && (
+          !isStarted && !challenge.isSolved ? (
+            <div className="flex items-center gap-2 text-xs font-mono-code text-slate-500 p-2.5 rounded-lg bg-[#040711]/50 border border-[#172447]">
+              <Lock className="w-3.5 h-3.5 text-slate-500" />
+              <span>{view.paidHints.length} paid hint{view.paidHints.length === 1 ? '' : 's'} — start the challenge to unlock them</span>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="text-[11px] font-mono-code text-slate-400 uppercase tracking-wide flex items-center gap-1.5">
+                <HelpCircle className="w-3.5 h-3.5 text-amber-400" />
+                Hints (the cost is taken off your score)
+              </div>
+              {view.paidHints.map((h) => {
+                const text = boughtHints[h.index] ?? h.text;
+                return text ? (
+                  <div
+                    key={h.index}
+                    className="p-3 rounded-xl bg-[#040711]/90 border border-amber-900/40 text-xs font-mono-code text-amber-200/90 whitespace-pre-line leading-relaxed flex items-start gap-2.5"
+                  >
+                    <Lightbulb className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <span>
+                      <span className="text-amber-400 font-bold">Hint {h.index + 1}:</span> {text}
+                    </span>
+                  </div>
+                ) : confirmHint === h.index ? (
+                  <div
+                    key={h.index}
+                    className="flex flex-wrap items-center gap-2 p-2.5 rounded-lg bg-[#040711]/70 border border-amber-800/50 text-xs font-mono-code"
+                  >
+                    <span className="text-amber-200">Spend {h.cost} points on hint {h.index + 1}?</span>
+                    <button
+                      type="button"
+                      disabled={hintBusy}
+                      onClick={() => handleUnlockHint(h.index)}
+                      className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold disabled:opacity-50"
+                    >
+                      {hintBusy ? 'UNLOCKING...' : `YES, -${h.cost} PTS`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmHint(null)}
+                      className="px-3 py-1 rounded-lg text-slate-400 hover:text-white"
+                    >
+                      CANCEL
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    key={h.index}
+                    type="button"
+                    onClick={() => {
+                      setHintError(null);
+                      setConfirmHint(h.index);
+                    }}
+                    className="w-full flex items-center justify-between p-2.5 rounded-lg bg-[#040711]/60 border border-[#172447] hover:border-amber-700/60 text-xs font-mono-code text-slate-300 transition-colors"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Lock className="w-3.5 h-3.5 text-amber-400" /> Hint {h.index + 1}
+                    </span>
+                    <span className="text-amber-400 font-bold">-{h.cost} PTS</span>
+                  </button>
+                );
+              })}
+              {hintError && <div className="text-[11px] font-mono-code text-rose-400">{hintError}</div>}
+            </div>
+          )
+        )}
+
         {/* Flag Submission Form */}
         <form onSubmit={handleSubmit} className="space-y-3.5 pt-2 border-t border-[#172447]">
           <div className="space-y-1.5">
@@ -673,6 +788,13 @@ export default function FlagSubmissionModal({
                 className="w-full bg-[#040711] border border-[#172447] focus:border-blue-500 rounded-xl pl-10 pr-4 py-2.5 text-xs font-mono-code text-white placeholder:text-slate-500 outline-none transition-all disabled:opacity-50"
               />
             </div>
+            {!!view.maxAttempts && !challenge.isSolved && attemptsLeft !== null && (
+              <p className={`text-[11px] font-mono-code ${attemptsLeft === 0 ? 'text-rose-400' : 'text-amber-300'}`}>
+                {attemptsLeft === 0
+                  ? 'No attempts left for this challenge.'
+                  : `Limited attempts: ${attemptsLeft} of ${view.maxAttempts} left.`}
+              </p>
+            )}
           </div>
 
           {/* Explicit Score Breakdown Card upon solve */}
@@ -735,7 +857,7 @@ export default function FlagSubmissionModal({
             </button>
             <button
               type="submit"
-              disabled={loading || !flag.trim() || !!challenge.isSolved}
+              disabled={loading || !flag.trim() || !!challenge.isSolved || attemptsLeft === 0}
               className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-mono-code font-bold text-xs tracking-wider uppercase transition-all disabled:opacity-50 shadow-md shadow-blue-900/30 flex items-center gap-2"
             >
               {loading ? (

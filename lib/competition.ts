@@ -10,6 +10,16 @@ import { prisma } from './prisma';
  * Scoreboard is frozen at the end time.
  */
 export const SQUAD_COMPETITION = 'gh0st-medal';
+
+/**
+ * All competitions (tabs). Only gh0st-medal has squad rules; the others are solo.
+ * "event-sabotage" = ECCC Event Day Sabotage (paid hints, optional attempt limits).
+ */
+export const COMPETITIONS = ['workshop', SQUAD_COMPETITION, 'event-sabotage'] as const;
+
+export function normalizeCompetition(value: unknown): string {
+  return typeof value === 'string' && (COMPETITIONS as readonly string[]).includes(value) ? value : 'workshop';
+}
 const END_KEY = 'gh0st-medal.endsAt';
 
 export interface SquadEventStatus {

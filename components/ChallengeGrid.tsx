@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Flag, Flame, CheckCircle2, Search, ShieldAlert, Server, ArrowUpRight, FolderDown, Medal, FlaskConical } from 'lucide-react';
+import { Flag, Flame, CheckCircle2, Search, ShieldAlert, Server, ArrowUpRight, FolderDown, Medal, FlaskConical, Siren } from 'lucide-react';
 import FlagSubmissionModal, { ChallengeItem } from './FlagSubmissionModal';
 
 interface ChallengeGridProps {
@@ -18,6 +18,7 @@ const CATEGORIES = [
   'FORENSICS',
   'STEGANOGRAPHY',
   'NETWORKING',
+  'WIRESHARK',
   'REVERSE',
   'PWN',
   'OSINT',
@@ -30,6 +31,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   FORENSICS: 'text-emerald-400 bg-emerald-950/40 border-emerald-800/40',
   STEGANOGRAPHY: 'text-pink-400 bg-pink-950/40 border-pink-800/40',
   NETWORKING: 'text-indigo-400 bg-indigo-950/40 border-indigo-800/40',
+  WIRESHARK: 'text-violet-400 bg-violet-950/40 border-violet-800/40',
   REVERSE: 'text-amber-400 bg-amber-950/40 border-amber-800/40',
   PWN: 'text-rose-400 bg-rose-950/40 border-rose-800/40',
   OSINT: 'text-cyan-400 bg-cyan-950/40 border-cyan-800/40',
@@ -42,13 +44,14 @@ export default function ChallengeGrid({
   onChallengeSolved,
   onChallengeStarted,
 }: ChallengeGridProps) {
-  const [selectedCompetition, setSelectedCompetition] = useState<'gh0st-medal' | 'workshop' | 'all'>('gh0st-medal');
+  const [selectedCompetition, setSelectedCompetition] = useState<'gh0st-medal' | 'workshop' | 'event-sabotage' | 'all'>('gh0st-medal');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeChallenge, setActiveChallenge] = useState<ChallengeItem | null>(null);
 
   const gh0stCount = challenges.filter((c) => c.competition === 'gh0st-medal').length;
   const workshopCount = challenges.filter((c) => (c.competition || 'workshop') === 'workshop').length;
+  const sabotageCount = challenges.filter((c) => c.competition === 'event-sabotage').length;
   const sumPoints = (comp: string) =>
     challenges
       .filter((c) => (c.competition || 'workshop') === comp)
@@ -111,6 +114,22 @@ export default function ChallengeGrid({
             {workshopCount} CHALLENGES • {sumPoints('workshop')} PTS
           </span>
         </button>
+
+        {sabotageCount > 0 && (
+          <button
+            onClick={() => setSelectedCompetition('event-sabotage')}
+            className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-mono-code font-bold tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer ${selectedCompetition === 'event-sabotage'
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'text-slate-400 hover:text-white hover:bg-[#111827]'
+              }`}
+          >
+            <Siren className="w-3.5 h-3.5 shrink-0" />
+            <span>EVENT DAY SABOTAGE</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300">
+              {sabotageCount} CHALLENGES • {sumPoints('event-sabotage')} PTS
+            </span>
+          </button>
+        )}
 
         <button
           onClick={() => setSelectedCompetition('all')}

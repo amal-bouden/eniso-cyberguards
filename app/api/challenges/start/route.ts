@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkSameOrigin, getSessionUser } from '@/lib/auth';
 import { buildChallengeView } from '@/lib/challenge-view';
+import { ensureDatabaseInitialized } from '@/lib/db-auto-init';
 
 /**
  * Records (once) when the signed-in member started a challenge and returns that time.
@@ -18,6 +19,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    await ensureDatabaseInitialized();
     const { challengeId } = await req.json();
     if (!challengeId || typeof challengeId !== 'string') {
       return NextResponse.json({ error: 'Challenge ID is required.' }, { status: 400 });
@@ -36,12 +38,19 @@ export async function POST(req: NextRequest) {
       create: { userId: user.userId, challengeId },
     });
 
+    const [unlocks, attemptsUsed] = await Promise.all([
+      prisma.hintUnlock.findMany({ where: { userId: user.userId, challengeId }, select: { hintIndex: true } }),
+      prisma.flagAttempt.count({ where: { userId: user.userId, challengeId } }),
+    ]);
+
     // Starting unlocks the briefing, files, target and hint for this member.
     const view = buildChallengeView(challenge, {
       username: user.username,
       isAdmin: user.role === 'ADMIN',
       isSolved: false,
       startedAt: start.startedAt,
+      unlockedHints: unlocks.map((u) => u.hintIndex),
+      attemptsUsed,
     });
 
     return NextResponse.json({

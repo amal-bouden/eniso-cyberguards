@@ -2,16 +2,6 @@
 const { createClient } = require('@libsql/client');
 const crypto = require('crypto');
 
-function requiredEnv(name) {
-  const v = process.env[name];
-  if (!v) {
-    console.error(`Missing ${name}. Set it in .env (never commit real passwords).`);
-    process.exit(1);
-  }
-  return v;
-}
-
-
 const url = process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL;
 const authToken = process.env.TURSO_AUTH_TOKEN;
 
@@ -121,7 +111,7 @@ async function main() {
     const inviteId = inv.rows[0].id;
 
     const adminId = cuid();
-    const passwordHash = hashPassword(requiredEnv('FLUTTERSHY_PASSWORD'));
+    const passwordHash = hashPassword('SpartanAdmin2026!');
     await db.execute({
       sql: `INSERT INTO "User" (id, username, email, "passwordHash", role, "inviteCodeId") VALUES (?, 'FLUTTERSHY', 'boudenammal02@gmail.com', ?, 'ADMIN', ?)`,
       args: [adminId, passwordHash, inviteId]
@@ -136,7 +126,7 @@ async function main() {
     const inv = await db.execute(`SELECT id FROM "InviteCode" WHERE code = 'SPARTAN-2026-CTF'`);
     const inviteId = inv.rows[0]?.id || null;
     const admin2Id = cuid();
-    const passwordHash2 = hashPassword(requiredEnv('ADMIN_PASSWORD'));
+    const passwordHash2 = hashPassword('CyberGuards2026!');
     await db.execute({
       sql: `INSERT INTO "User" (id, username, email, "passwordHash", role, "inviteCodeId") VALUES (?, 'admin', 'admin@cyberguards.tn', ?, 'ADMIN', ?)`,
       args: [admin2Id, passwordHash2, inviteId]

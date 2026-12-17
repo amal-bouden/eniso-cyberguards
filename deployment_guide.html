@@ -347,21 +347,16 @@ turso db tokens create eniso-ctf-prod
 <span class="highlight">TURSO_DATABASE_URL</span>=<span class="val">"libsql://eniso-ctf-prod-[your-org].turso.io"</span>
 <span class="highlight">TURSO_AUTH_TOKEN</span>=<span class="val">"eyJhbGciOi..."</span>
 
-<span class="comment"># 2. Session secret: REQUIRED in production. Generate your own, never reuse an example:</span>
-<span class="comment">#    node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"</span>
-<span class="highlight">JWT_SECRET</span>=<span class="val">"&lt;64-char random hex you generated&gt;"</span>
+<span class="comment"># 2. Session secret. Keep the value already set in Vercel: changing it logs everyone out.</span>
+<span class="highlight">JWT_SECRET</span>=<span class="val">"&lt;your existing secret&gt;"</span>
 
-<span class="comment"># 3. Optional admin setup code (min 16 chars). Leave unset to disable /api/auth/setup-admin.</span>
-<span class="highlight">SETUP_CODE</span>=<span class="val">"&lt;long random value, keep private&gt;"</span>
+<span class="comment"># 3. Admin setup code (keep private)</span>
+<span class="highlight">SETUP_CODE</span>=<span class="val">"&lt;your setup code&gt;"</span>
 
-<span class="comment"># 4. Optional first-boot seeding of an empty database</span>
-<span class="highlight">INITIAL_ADMIN_USERNAME</span>=<span class="val">"..."</span>  <span class="highlight">INITIAL_ADMIN_EMAIL</span>=<span class="val">"..."</span>
-<span class="highlight">INITIAL_ADMIN_PASSWORD</span>=<span class="val">"&lt;12+ chars&gt;"</span>  <span class="highlight">INITIAL_INVITE_CODES</span>=<span class="val">"CODE1,CODE2"</span>
-
-<span class="comment"># 5. Optional: rotate the flags of the app-hosted targets</span>
+<span class="comment"># 4. Optional: rotate the flags of the app-hosted targets</span>
 <span class="highlight">FLAG_BROKEN_AUTH</span>=<span class="val">"ECCC{...}"</span>  <span class="highlight">FLAG_SECURE_PORTAL</span>=<span class="val">"ECCC{...}"</span>
 
-<span class="comment"># 6. REQUIRED for the round 2 web targets (values in the private round 2 files)</span>
+<span class="comment"># 5. REQUIRED for the round 2 web targets (values in the private round 2 files)</span>
 <span class="highlight">FLAG_BROKEN_ACCESS</span>=<span class="val">"ECCC{...}"</span>  <span class="highlight">FLAG_RENDER_FARM</span>=<span class="val">"ECCC{...}"</span>
 <span class="highlight">FLAG_COOKIE_MONSTER</span>=<span class="val">"ECCC{...}"</span></pre>
   </div>
@@ -381,8 +376,7 @@ turso db tokens create eniso-ctf-prod
       A standalone seed script (<code class="inline">scripts/seed-production.cjs</code>) is included. It connects directly via the LibSQL client, creates all tables, and provisions the admin and challenge catalog:
     </p>
 
-    <pre class="code-block"><span class="comment"># Run standalone seed script (requires TURSO_DATABASE_URL, TURSO_AUTH_TOKEN,</span>
-<span class="comment"># ADMIN_PASSWORD and FLUTTERSHY_PASSWORD in .env; choose strong passwords)</span>
+    <pre class="code-block"><span class="comment"># Run standalone seed script (requires TURSO_DATABASE_URL &amp; TURSO_AUTH_TOKEN in .env)</span>
 node scripts/seed-production.cjs</pre>
 
     <div class="callout callout-success">
@@ -449,7 +443,7 @@ node scripts/seed-production.cjs</pre>
         <tr>
           <td><code class="inline">SETUP_CODE</code></td>
           <td>Emergency Admin Setup</td>
-          <td>Long random value, or unset to disable (optional)</td>
+          <td>Your private setup code</td>
           <td><strong style="color: #dc2626;">Yes</strong></td>
         </tr>
       </tbody>
@@ -463,12 +457,7 @@ vercel --prod</pre>
   <!-- SECTION 6 -->
   <div>
     <h2><span class="step-num">6</span> Admin Accounts &amp; Invite Codes</h2>
-    <p>No passwords are stored in this guide or in the code. Admin passwords come from the environment variables above when the database is first seeded. Sign in with the admin account you configured, then:</p>
-    <ul class="task-list">
-      <li>Change any admin password that was ever shared or written down (Admin &gt; Users).</li>
-      <li>Create fresh invite codes for each event (Admin &gt; Invite Codes) and delete old ones.</li>
-      <li>Share invite links as <code class="inline">/register?code=YOUR-CODE</code>; codes are no longer shown on the register page.</li>
-    </ul>
+    <p>Existing admin and member accounts, and the existing invite codes, are kept as they are. Sign in with your usual admin account, then manage users from Admin &gt; Users and invite codes from Admin &gt; Invite Codes.</p>
   </div>
 
   <!-- SECTION 7 -->

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { hashPassword, verifyPassword, signSession } from '@/lib/crypto';
+import { hashPassword, verifyPassword, signSession, safeEqual } from '@/lib/crypto';
 import { COOKIE_NAME, checkSameOrigin, getSessionUser } from '@/lib/auth';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { ensureDatabaseInitialized } from '@/lib/db-auto-init';
 
 export async function GET(
@@ -32,7 +32,7 @@ export async function POST(
 
   const resolvedParams = await params;
   const action = resolvedParams.action?.[0];
-  const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';
+  const ip = getClientIp(req.headers);
 
   // 1. LOGIN
   if (action === 'login') {
@@ -116,6 +116,14 @@ export async function POST(
 
       if (username.length < 3 || username.length > 25) {
         return NextResponse.json({ error: 'Username must be between 3 and 25 characters.' }, { status: 400 });
+      }
+
+      if (typeof password !== 'string' || password.length < 8) {
+        return NextResponse.json({ error: 'Password must be at least 8 characters.' }, { status: 400 });
+      }
+
+      if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
       }
 
       // Check Invite Code validity
@@ -204,14 +212,49 @@ export async function POST(
     return response;
   }
 
-  // 4. SETUP ADMIN (One-time setup code)
+  // 4. VERIFY INVITE CODE (used by the landing page before redirecting to /register)
+  if (action === 'verify-invite') {
+    const rl = checkRateLimit(`verify-invite:${ip}`, 10, 60000);
+    if (!rl.allowed) {
+      return NextResponse.json({ valid: false, message: 'Too many attempts. Please wait a minute.' }, { status: 429 });
+    }
+    try {
+      const { code } = await req.json();
+      const record = code
+        ? await prisma.inviteCode.findUnique({ where: { code: String(code).trim().toUpperCase() } })
+        : null;
+      const valid =
+        !!record &&
+        !(record.maxUses > 0 && record.uses >= record.maxUses) &&
+        !(record.expiresAt && new Date(record.expiresAt) < new Date());
+      return NextResponse.json({ valid, message: valid ? undefined : 'Invalid or exhausted invite code.' });
+    } catch {
+      return NextResponse.json({ valid: false, message: 'Invalid request.' }, { status: 400 });
+    }
+  }
+
+  // 5. SETUP ADMIN (bootstrap a NEW admin account with the server setup code)
+  // Disabled unless SETUP_CODE is set to a strong value. It only creates new accounts:
+  // it can never reset the password of, or promote, an existing user.
   if (action === 'setup-admin') {
+    const rl = checkRateLimit(`setup-admin:${ip}`, 5, 15 * 60000);
+    if (!rl.allowed) {
+      return NextResponse.json({ error: 'Too many setup attempts. Try again later.' }, { status: 429 });
+    }
+
+    const expectedCode = process.env.SETUP_CODE;
+    if (!expectedCode || expectedCode.length < 16 || expectedCode === 'CYBERGUARDS-ADMIN-SETUP-2026') {
+      return NextResponse.json(
+        { error: 'Admin setup is disabled. Set SETUP_CODE to a long random value on the server to enable it.' },
+        { status: 403 }
+      );
+    }
+
     try {
       const body = await req.json();
       const { setupCode, username, email, password } = body;
-      const expectedCode = process.env.SETUP_CODE || 'CYBERGUARDS-ADMIN-SETUP-2026';
 
-      if (setupCode !== expectedCode) {
+      if (typeof setupCode !== 'string' || !safeEqual(setupCode, expectedCode)) {
         return NextResponse.json({ error: 'Invalid Setup Code.' }, { status: 403 });
       }
 
@@ -219,21 +262,35 @@ export async function POST(
         return NextResponse.json({ error: 'Username, email, and password required.' }, { status: 400 });
       }
 
-      const passwordHash = hashPassword(password);
-      const admin = await prisma.user.upsert({
-        where: { username: username.trim() },
-        update: { role: 'ADMIN', passwordHash },
-        create: {
-          username: username.trim(),
-          email: email.trim().toLowerCase(),
-          passwordHash,
+      if (typeof password !== 'string' || password.length < 12) {
+        return NextResponse.json({ error: 'Admin password must be at least 12 characters.' }, { status: 400 });
+      }
+
+      const cleanUsername = String(username).trim();
+      const cleanEmail = String(email).trim().toLowerCase();
+
+      const existing = await prisma.user.findFirst({
+        where: { OR: [{ username: cleanUsername }, { email: cleanEmail }] },
+      });
+      if (existing) {
+        return NextResponse.json(
+          { error: 'That username or email already exists. Promote existing users from the admin Users tab.' },
+          { status: 409 }
+        );
+      }
+
+      const admin = await prisma.user.create({
+        data: {
+          username: cleanUsername,
+          email: cleanEmail,
+          passwordHash: hashPassword(password),
           role: 'ADMIN',
         },
       });
 
-      return NextResponse.json({ success: true, message: `Admin account '${admin.username}' created/promoted!` });
-    } catch (e: any) {
-      return NextResponse.json({ error: e.message || 'Setup failed' }, { status: 500 });
+      return NextResponse.json({ success: true, message: `Admin account '${admin.username}' created.` });
+    } catch {
+      return NextResponse.json({ error: 'Setup failed' }, { status: 500 });
     }
   }
 

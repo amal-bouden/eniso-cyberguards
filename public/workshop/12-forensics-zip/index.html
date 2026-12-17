@@ -239,10 +239,16 @@ print(base64.b64decode("PASTE_CONTENT_HERE").decode())</div>
 </div>
 
 <script>
-  function checkFlag() {
+  // Only a SHA-256 of the flag is shipped to the browser, never the flag itself.
+  const FLAG_SHA256 = '6c2a013379328c5b0bc2d14caca8055f02c3fbd4865f45c4ac8b530540bef4fc';
+  async function sha256Hex(text) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  async function checkFlag() {
     const val = document.getElementById('flag-field').value.trim();
     const res = document.getElementById('flag-result');
-    if (val === 'ECCC{z1p_p4ssw0rd_crack3d}') {
+    if ((await sha256Hex(val)) === FLAG_SHA256) {
       res.innerHTML = '<span class="correct">✅ Correct! Password cracked and flag extracted.</span>';
     } else {
       res.innerHTML = '<span class="wrong">❌ Incorrect flag. Keep trying!</span>';

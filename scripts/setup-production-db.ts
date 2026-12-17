@@ -14,6 +14,16 @@ import { hashPassword } from '../lib/crypto';
 import { WORKSHOP_CHALLENGES } from '../prisma/seed-workshop';
 import crypto from 'crypto';
 
+function requiredEnv(name: string): string {
+  const v = process.env[name];
+  if (!v) {
+    console.error(`Missing ${name}. Set it in .env (never commit real passwords).`);
+    process.exit(1);
+  }
+  return v;
+}
+
+
 function generateSalt(): string {
   return crypto.randomBytes(16).toString('hex');
 }
@@ -56,12 +66,12 @@ async function main() {
     {
       username: 'admin',
       email: 'admin@cyberguards.tn',
-      password: 'CyberGuards2026!',
+      password: requiredEnv('ADMIN_PASSWORD'),
     },
     {
       username: 'FLUTTERSHY',
       email: 'boudenammal02@gmail.com',
-      password: 'SpartanAdmin2026!',
+      password: requiredEnv('FLUTTERSHY_PASSWORD'),
     },
   ];
 

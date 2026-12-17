@@ -2,6 +2,16 @@ const { createClient } = require('@libsql/client');
 const crypto = require('crypto');
 const fs = require('fs');
 
+function requiredEnv(name) {
+  const v = process.env[name];
+  if (!v) {
+    console.error(`Missing ${name}. Set it in .env (never commit real passwords).`);
+    process.exit(1);
+  }
+  return v;
+}
+
+
 const envContent = fs.readFileSync('.env', 'utf8');
 const env = {};
 for (const line of envContent.split('\n')) {
@@ -81,16 +91,16 @@ async function verifyAll() {
   }
 
   const fUser = adminUsers.rows.find(u => u.username === 'FLUTTERSHY');
-  if (!fUser || !verifyPassword('SpartanAdmin2026!', fUser.passwordHash)) {
+  if (!fUser || !verifyPassword(requiredEnv('FLUTTERSHY_PASSWORD'), fUser.passwordHash)) {
     throw new Error('FLUTTERSHY admin password verification failed!');
   }
-  console.log('  ✅ @FLUTTERSHY authentication verified (SpartanAdmin2026!)');
+  console.log('  ✅ @FLUTTERSHY authentication verified');
 
   const aUser = adminUsers.rows.find(u => u.username === 'admin');
-  if (!aUser || !verifyPassword('CyberGuards2026!', aUser.passwordHash)) {
+  if (!aUser || !verifyPassword(requiredEnv('ADMIN_PASSWORD'), aUser.passwordHash)) {
     throw new Error('admin account password verification failed!');
   }
-  console.log('  ✅ @admin authentication verified (CyberGuards2026!)\n');
+  console.log('  ✅ @admin authentication verified\n');
 
   // 4. CTF Challenge Catalog
   console.log('[STEP 4] Auditing CTF Challenge Catalog...');

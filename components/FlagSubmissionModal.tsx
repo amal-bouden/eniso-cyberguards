@@ -103,7 +103,7 @@ export default function FlagSubmissionModal({
       return;
     }
 
-    // Check localStorage to see if operative has already started this challenge earlier
+    // If this challenge was started earlier on this device, resume the server-side timer.
     const storageKey = `ctf_start_${challenge.id}`;
     let savedStartTime: string | null = null;
     try {
@@ -113,15 +113,12 @@ export default function FlagSubmissionModal({
     }
 
     if (savedStartTime) {
-      const startMs = parseInt(savedStartTime, 10);
-      if (!isNaN(startMs) && startMs > 0) {
-        const diffSeconds = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
-        setElapsedSeconds(diffSeconds);
-        setIsStarted(true);
-        setIsTimerActive(true);
-        isTimerActiveRef.current = true;
-        return;
-      }
+      setIsStarted(true);
+      setIsTimerActive(true);
+      isTimerActiveRef.current = true;
+      setElapsedSeconds(0);
+      syncServerStart(challenge.id);
+      return;
     }
 
     // Not started yet!
@@ -146,12 +143,32 @@ export default function FlagSubmissionModal({
     };
   }, [isTimerActive]);
 
+  // Ask the server to record (or return) the official start time for this challenge.
+  // The displayed timer is only cosmetic: the server computes the speed bonus itself.
+  async function syncServerStart(challengeId: string) {
+    try {
+      const res = await fetch('/api/challenges/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ challengeId }),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const startedMs = new Date(data.startedAt).getTime();
+      const serverNowMs = new Date(data.serverNow).getTime();
+      if (!isNaN(startedMs) && !isNaN(serverNowMs)) {
+        setElapsedSeconds(Math.max(0, Math.floor((serverNowMs - startedMs) / 1000)));
+      }
+    } catch {
+      // ignore: timer keeps running locally
+    }
+  }
+
   const handleStartChallenge = () => {
     if (!challenge) return;
     if (!isStarted) {
-      const now = Date.now();
       try {
-        localStorage.setItem(`ctf_start_${challenge.id}`, now.toString());
+        localStorage.setItem(`ctf_start_${challenge.id}`, Date.now().toString());
       } catch {
         // ignore
       }
@@ -159,6 +176,7 @@ export default function FlagSubmissionModal({
       setIsStarted(true);
       setIsTimerActive(true);
       isTimerActiveRef.current = true;
+      syncServerStart(challenge.id);
     }
   };
 
@@ -188,7 +206,6 @@ export default function FlagSubmissionModal({
         body: JSON.stringify({
           challengeId: challenge.id,
           flag: flag.trim(),
-          elapsedSeconds,
         }),
       });
 

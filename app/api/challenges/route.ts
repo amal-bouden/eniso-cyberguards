@@ -5,6 +5,11 @@ import { generateSalt, hashFlag } from '@/lib/crypto';
 import { getChallengeEnhancements } from '@/lib/challenge-files';
 import { ensureDatabaseInitialized } from '@/lib/db-auto-init';
 
+const COMPETITIONS = ['workshop', 'gh0st-medal'];
+function normalizeCompetition(value: unknown): string {
+  return typeof value === 'string' && COMPETITIONS.includes(value) ? value : 'workshop';
+}
+
 export async function GET(req: NextRequest) {
   try {
     await ensureDatabaseInitialized();
@@ -129,7 +134,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { title, category, description, points, flag, hint, instanceUrl, isPerUserInstance, isDraft } = body;
+    const { title, category, description, points, flag, hint, instanceUrl, isPerUserInstance, isDraft, competition } = body;
 
     if (!title || !category || !description || !points || !flag) {
       return NextResponse.json({ error: 'Missing required fields (title, category, description, points, flag).' }, { status: 400 });
@@ -150,6 +155,7 @@ export async function POST(req: NextRequest) {
         instanceUrl: instanceUrl ? instanceUrl.trim() : null,
         isPerUserInstance: isPerUserInstance !== undefined ? Boolean(isPerUserInstance) : true,
         isDraft: Boolean(isDraft),
+        competition: normalizeCompetition(competition),
       },
     });
 
@@ -172,7 +178,7 @@ export async function PATCH(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, title, category, description, points, flag, hint, instanceUrl, isPerUserInstance, isDraft } = body;
+    const { id, title, category, description, points, flag, hint, instanceUrl, isPerUserInstance, isDraft, competition } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'Challenge ID is required.' }, { status: 400 });
@@ -187,6 +193,7 @@ export async function PATCH(req: NextRequest) {
     if (instanceUrl !== undefined) updateData.instanceUrl = instanceUrl ? instanceUrl.trim() : null;
     if (isPerUserInstance !== undefined) updateData.isPerUserInstance = Boolean(isPerUserInstance);
     if (isDraft !== undefined) updateData.isDraft = Boolean(isDraft);
+    if (competition !== undefined) updateData.competition = normalizeCompetition(competition);
 
     if (flag && flag.trim().length > 0) {
       const salt = generateSalt();

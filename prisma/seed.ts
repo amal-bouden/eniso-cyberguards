@@ -12,6 +12,16 @@
 import { prisma } from '../lib/prisma';
 import crypto from 'crypto';
 
+function requiredEnv(name: string): string {
+  const v = process.env[name];
+  if (!v) {
+    console.error(`Missing ${name}. Set it in .env (never commit real passwords).`);
+    process.exit(1);
+  }
+  return v;
+}
+
+
 
 function generateSalt(): string {
   return crypto.randomBytes(16).toString('hex');
@@ -61,14 +71,14 @@ async function main() {
     data: {
       username: 'admin',
       email: 'admin@cyberguards.tn',
-      passwordHash: hashPassword('CyberGuards2026!'),
+      passwordHash: hashPassword(requiredEnv('ADMIN_PASSWORD')),
       role: 'ADMIN',
       inviteCodeId: invite1.id,
     },
   });
 
   console.log('Done!');
-  console.log('Admin account  : admin / CyberGuards2026!');
+  console.log('Admin account  : admin (password from ADMIN_PASSWORD)');
   console.log('Invite codes   : SPARTAN-2026-CTF, ENISO-JOIN-2026');
   console.log('');
   console.log('To load workshop challenges run:');

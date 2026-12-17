@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -13,10 +13,18 @@ export default function RegisterPage() {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [inviteCode, setInviteCode] = useState('CYBERGUARDS-2026-CTF');
+  const [inviteCode, setInviteCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [consoleOpen, setConsoleOpen] = useState(false);
+
+  // Prefill the invite code from a shared link such as /register?code=XXXX
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('code');
+    // Read after mount so server and client render the same initial HTML.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (code) setInviteCode(code);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,11 +104,11 @@ export default function RegisterPage() {
                 type="text"
                 value={inviteCode}
                 onChange={(e) => setInviteCode(e.target.value)}
-                placeholder="CYBERGUARDS-2026-CTF"
+                placeholder="Invite code from your organizer"
                 className="w-full bg-[#0b0f19] border border-blue-500/40 text-blue-400 focus:border-blue-500 rounded-lg px-3.5 py-2 text-xs font-mono-code placeholder:text-slate-500 outline-none transition-all"
               />
               <p className="text-[10px] font-mono-code text-slate-400">
-                Active event codes: <span className="text-blue-400 font-semibold">CYBERGUARDS-2026-CTF</span>, <span className="text-blue-400 font-semibold">SPARTAN-2026-CTF</span>, or <span className="text-blue-400 font-semibold">ENISO-JOIN-2026</span>
+                Ask an event organizer for your invite code.
               </p>
             </div>
 

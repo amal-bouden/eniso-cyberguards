@@ -23,6 +23,7 @@ model User {
   team          Team?        @relation(fields: [teamId], references: [id])
   teamId        String?
   isCaptain     Boolean      @default(false)
+  starts        ChallengeStart[]
 }
 
 model Team {
@@ -50,6 +51,7 @@ model Challenge {
   competition       String   @default("workshop") // "gh0st-medal" vs "workshop"
   createdAt         DateTime @default(now())
   solves            Solve[]
+  starts            ChallengeStart[]
 }
 
 model Solve {
@@ -78,4 +80,17 @@ model InviteCode {
   uses      Int      @default(0)
   expiresAt DateTime?
   users     User[]
+}
+
+// When a member first opened a challenge. The speed bonus is computed from this
+// server-side timestamp, never from a time sent by the browser.
+model ChallengeStart {
+  id          String    @id @default(cuid())
+  userId      String
+  challengeId String
+  startedAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, challengeId])
 }

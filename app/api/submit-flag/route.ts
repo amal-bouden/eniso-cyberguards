@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { challengeId, flag, elapsedSeconds, startTime } = body;
+    const { challengeId, flag } = body;
 
     if (!challengeId || !flag) {
       return NextResponse.json({ error: 'Challenge ID and Flag are required.' }, { status: 400 });
@@ -70,13 +70,15 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Determine solve duration in seconds
-    let durationSeconds = 300; // default 5m if untracked
-    if (typeof elapsedSeconds === 'number' && elapsedSeconds >= 0) {
-      durationSeconds = elapsedSeconds;
-    } else if (typeof startTime === 'number' && startTime > 0) {
-      durationSeconds = Math.max(0, Math.floor((Date.now() - startTime) / 1000));
-    }
+    // Solve duration comes from the server-side start record (see /api/challenges/start).
+    // A time sent by the browser is never trusted. No start record means no speed bonus.
+    const startRecord = await prisma.challengeStart.findUnique({
+      where: { userId_challengeId: { userId: user.userId, challengeId: challenge.id } },
+      select: { startedAt: true },
+    });
+    const durationSeconds = startRecord
+      ? Math.max(0, Math.floor((Date.now() - startRecord.startedAt.getTime()) / 1000))
+      : 3600;
 
     // Admin test submission check
     if (user.role === 'ADMIN') {
@@ -132,27 +134,54 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Check if First Blood (excluding admin solves)
-    const validSolves = challenge.solves.filter((s) => s.user.role !== 'ADMIN');
-    const isFirstBlood = validSolves.length === 0;
+    // Record the solve first without first blood. The unique (userId, challengeId)
+    // index stops double solves from parallel submissions.
+    const baseCalc = calculateScore(challenge.points, durationSeconds, false);
+    let solve;
+    try {
+      solve = await prisma.solve.create({
+        data: {
+          userId: user.userId,
+          challengeId: challenge.id,
+          teamId: dbUser?.teamId || null,
+          points: baseCalc.totalPoints,
+          basePoints: baseCalc.basePoints,
+          speedBonus: baseCalc.speedBonus,
+          firstBloodBonus: 0,
+          timeTakenSeconds: baseCalc.timeTakenSeconds,
+          isFirstBlood: false,
+        },
+      });
+    } catch (err: any) {
+      if (err?.code === 'P2002' || /unique/i.test(err?.message || '')) {
+        return NextResponse.json({
+          status: 'already_solved',
+          message: 'ALREADY SOLVED: You have already captured this flag!',
+        });
+      }
+      throw err;
+    }
 
-    // Calculate dynamic score with timing decay & first blood
-    const scoreCalc = calculateScore(challenge.points, durationSeconds, isFirstBlood);
-
-    // Create solve entry with scoring breakdown
-    await prisma.solve.create({
-      data: {
-        userId: user.userId,
-        challengeId: challenge.id,
-        teamId: dbUser?.teamId || null,
-        points: scoreCalc.totalPoints,
-        basePoints: scoreCalc.basePoints,
-        speedBonus: scoreCalc.speedBonus,
-        firstBloodBonus: scoreCalc.firstBloodBonus,
-        timeTakenSeconds: scoreCalc.timeTakenSeconds,
-        isFirstBlood,
-      },
+    // First blood goes to the earliest member solve that is stored, so two
+    // simultaneous correct submissions cannot both claim it.
+    const earliest = await prisma.solve.findFirst({
+      where: { challengeId: challenge.id, user: { role: 'MEMBER' } },
+      orderBy: [{ solvedAt: 'asc' }, { id: 'asc' }],
+      select: { id: true },
     });
+    const isFirstBlood = earliest?.id === solve.id;
+    let scoreCalc = baseCalc;
+    if (isFirstBlood) {
+      scoreCalc = calculateScore(challenge.points, durationSeconds, true);
+      await prisma.solve.update({
+        where: { id: solve.id },
+        data: {
+          points: scoreCalc.totalPoints,
+          firstBloodBonus: scoreCalc.firstBloodBonus,
+          isFirstBlood: true,
+        },
+      });
+    }
 
     const timeFormatted = formatSolveDuration(durationSeconds);
     const successMsg = isFirstBlood

@@ -51,3 +51,19 @@ export function checkRateLimit(
     resetMs: windowMs,
   };
 }
+
+/**
+ * Best-effort client IP for rate-limit keys. Uses the platform-set headers first
+ * (Vercel sets x-real-ip / x-vercel-forwarded-for) and only the first entry of
+ * x-forwarded-for, so a client cannot rotate keys by appending fake addresses.
+ *
+ * Note: this limiter keeps counts in memory, so on serverless hosting each
+ * instance has its own counters. It slows down brute force but is not a hard cap.
+ */
+export function getClientIp(headers: Headers): string {
+  const direct = headers.get('x-real-ip') || headers.get('x-vercel-forwarded-for');
+  if (direct) return direct.split(',')[0].trim();
+  const fwd = headers.get('x-forwarded-for');
+  if (fwd) return fwd.split(',')[0].trim();
+  return 'unknown';
+}

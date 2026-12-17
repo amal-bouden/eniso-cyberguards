@@ -2,6 +2,16 @@ const { createClient } = require('@libsql/client');
 const crypto = require('crypto');
 const fs = require('fs');
 
+function requiredEnv(name) {
+  const v = process.env[name];
+  if (!v) {
+    console.error(`Missing ${name}. Set it in .env (never commit real passwords).`);
+    process.exit(1);
+  }
+  return v;
+}
+
+
 const envContent = fs.readFileSync('.env', 'utf8');
 const env = {};
 for (const line of envContent.split('\n')) {
@@ -104,18 +114,18 @@ async function runTests() {
     args: []
   })).rows[0];
   if (!fluttershy || fluttershy.role !== 'ADMIN') throw new Error('FLUTTERSHY admin missing or wrong role!');
-  const fLogin = verifyPassword('SpartanAdmin2026!', fluttershy.passwordHash);
+  const fLogin = verifyPassword(requiredEnv('FLUTTERSHY_PASSWORD'), fluttershy.passwordHash);
   if (!fLogin) throw new Error('FLUTTERSHY password verification failed!');
-  console.log('  ✅ Admin @FLUTTERSHY authenticated with SpartanAdmin2026!');
+  console.log('  ✅ Admin @FLUTTERSHY authenticated');
 
   const admin = (await db.execute({
     sql: "SELECT username, passwordHash, role FROM User WHERE username = 'admin'",
     args: []
   })).rows[0];
   if (!admin || admin.role !== 'ADMIN') throw new Error('admin account missing or wrong role!');
-  const aLogin = verifyPassword('CyberGuards2026!', admin.passwordHash);
+  const aLogin = verifyPassword(requiredEnv('ADMIN_PASSWORD'), admin.passwordHash);
   if (!aLogin) throw new Error('admin password verification failed!');
-  console.log('  ✅ Admin @admin authenticated with CyberGuards2026!');
+  console.log('  ✅ Admin @admin authenticated');
 
   // Clean up
   console.log('\n[CLEANUP] Removing test cadet and decrementing code usage...');

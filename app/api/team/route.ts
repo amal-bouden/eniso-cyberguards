@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser, checkSameOrigin } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
+import crypto from 'crypto';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,7 +10,7 @@ function generateTeamCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let code = '';
   for (let i = 0; i < 5; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
+    code += chars.charAt(crypto.randomInt(chars.length));
   }
   return `GHOST-${code}`;
 }
@@ -171,6 +173,12 @@ export async function POST(req: NextRequest) {
 
       if (!cleanCode) {
         return NextResponse.json({ error: 'Team Passcode is required.' }, { status: 400 });
+      }
+
+      // Slow down passcode guessing
+      const rl = checkRateLimit(`team-join:${user.id}`, 10, 60000);
+      if (!rl.allowed) {
+        return NextResponse.json({ error: `Too many attempts. Retry in ${Math.ceil(rl.resetMs / 1000)}s.` }, { status: 429 });
       }
 
       if (user.teamId) {

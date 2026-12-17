@@ -7,7 +7,7 @@ export interface LeaderboardTeam {
   rank: number;
   id: string;
   name: string;
-  code: string;
+  code?: string;
   captainId: string;
   solvedCount: number;
   totalPoints: number;

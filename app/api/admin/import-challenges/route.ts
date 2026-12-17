@@ -1,6 +1,6 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSessionUser } from '@/lib/auth';
+import { checkSameOrigin, getSessionUser } from '@/lib/auth';
 import { generateSalt, hashFlag } from '@/lib/crypto';
 
 export const runtime = 'nodejs';
@@ -15,9 +15,16 @@ interface ChallengeInput {
   instanceUrl?: string | null;
   isPerUserInstance?: boolean;
   isDraft?: boolean;
+  competition?: string;
 }
 
+const COMPETITIONS = ['workshop', 'gh0st-medal'];
+
 export async function POST(req: NextRequest) {
+  if (!checkSameOrigin(req)) {
+    return NextResponse.json({ error: 'Invalid origin header' }, { status: 403 });
+  }
+
   const user = await getSessionUser();
   if (user?.role !== 'ADMIN') {
     return NextResponse.json({ error: 'Unauthorized. Executive Board access required.' }, { status: 403 });
@@ -59,6 +66,7 @@ export async function POST(req: NextRequest) {
           isPerUserInstance: c.isPerUserInstance ?? true,
           isDraft: c.isDraft ?? false,
         };
+        if (c.competition && COMPETITIONS.includes(c.competition)) updateData.competition = c.competition;
 
         if (c.flag && c.flag.trim().length > 0) {
           const salt = generateSalt();
@@ -84,6 +92,7 @@ export async function POST(req: NextRequest) {
             instanceUrl: c.instanceUrl ?? null,
             isPerUserInstance: c.isPerUserInstance ?? true,
             isDraft: c.isDraft ?? false,
+            competition: c.competition && COMPETITIONS.includes(c.competition) ? c.competition : 'workshop',
           },
         });
         created++;

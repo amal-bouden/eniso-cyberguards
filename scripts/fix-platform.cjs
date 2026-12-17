@@ -2,6 +2,16 @@ const { createClient } = require('@libsql/client');
 const crypto = require('crypto');
 const fs = require('fs');
 
+function requiredEnv(name) {
+  const v = process.env[name];
+  if (!v) {
+    console.error(`Missing ${name}. Set it in .env (never commit real passwords).`);
+    process.exit(1);
+  }
+  return v;
+}
+
+
 const envContent = fs.readFileSync('.env', 'utf8');
 const env = {};
 for (const line of envContent.split('\n')) {
@@ -82,12 +92,12 @@ async function main() {
 
   if (adminCheck.rows.length === 0) {
     const adminId = cuid();
-    const adminHash = hashPassword('CyberGuards2026!');
+    const adminHash = hashPassword(requiredEnv('ADMIN_PASSWORD'));
     await db.execute({
       sql: "INSERT INTO User (id, username, email, passwordHash, role, inviteCodeId) VALUES (?, 'admin', 'admin@cyberguards.tn', ?, 'ADMIN', ?)",
       args: [adminId, adminHash, inviteId]
     });
-    console.log("✅ Created 'admin' account (admin / CyberGuards2026!)");
+    console.log("✅ Created 'admin' account (password from ADMIN_PASSWORD)");
   } else {
     console.log(`ℹ️ 'admin' user already exists: @${adminCheck.rows[0].username} [role: ${adminCheck.rows[0].role}]`);
   }
@@ -99,12 +109,12 @@ async function main() {
   });
   if (fluttershyCheck.rows.length === 0) {
     const fId = cuid();
-    const fHash = hashPassword('SpartanAdmin2026!');
+    const fHash = hashPassword(requiredEnv('FLUTTERSHY_PASSWORD'));
     await db.execute({
       sql: "INSERT INTO User (id, username, email, passwordHash, role, inviteCodeId) VALUES (?, 'FLUTTERSHY', 'boudenammal02@gmail.com', ?, 'ADMIN', ?)",
       args: [fId, fHash, inviteId]
     });
-    console.log("✅ Created 'FLUTTERSHY' account (FLUTTERSHY / SpartanAdmin2026!)");
+    console.log("✅ Created 'FLUTTERSHY' account (password from FLUTTERSHY_PASSWORD)");
   } else {
     console.log(`ℹ️ 'FLUTTERSHY' admin verified: @${fluttershyCheck.rows[0].username} [role: ${fluttershyCheck.rows[0].role}]`);
   }

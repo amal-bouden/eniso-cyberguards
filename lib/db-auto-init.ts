@@ -6,6 +6,7 @@ import { WORKSHOP_CHALLENGES } from '@/prisma/seed-workshop';
 let initPromise: Promise<void> | null = null;
 let isInitialized = false;
 
+// Tables and indexes, matching prisma/schema.prisma. All statements are idempotent.
 const DDL_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS "InviteCode" (
     "id" TEXT NOT NULL PRIMARY KEY,
@@ -16,6 +17,16 @@ const DDL_STATEMENTS = [
   );`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "InviteCode_code_key" ON "InviteCode"("code");`,
 
+  `CREATE TABLE IF NOT EXISTS "Team" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "name" TEXT NOT NULL,
+    "code" TEXT NOT NULL,
+    "captainId" TEXT NOT NULL,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "Team_name_key" ON "Team"("name");`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "Team_code_key" ON "Team"("code");`,
+
   `CREATE TABLE IF NOT EXISTS "User" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "username" TEXT NOT NULL,
@@ -24,7 +35,10 @@ const DDL_STATEMENTS = [
     "role" TEXT NOT NULL DEFAULT 'MEMBER',
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "inviteCodeId" TEXT,
-    CONSTRAINT "User_inviteCodeId_fkey" FOREIGN KEY ("inviteCodeId") REFERENCES "InviteCode" ("id") ON DELETE SET NULL ON UPDATE CASCADE
+    "teamId" TEXT,
+    "isCaptain" BOOLEAN NOT NULL DEFAULT false,
+    CONSTRAINT "User_inviteCodeId_fkey" FOREIGN KEY ("inviteCodeId") REFERENCES "InviteCode" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT "User_teamId_fkey" FOREIGN KEY ("teamId") REFERENCES "Team" ("id") ON DELETE SET NULL ON UPDATE CASCADE
   );`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "User_username_key" ON "User"("username");`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "User_email_key" ON "User"("email");`,
@@ -41,6 +55,7 @@ const DDL_STATEMENTS = [
     "instanceUrl" TEXT,
     "isPerUserInstance" BOOLEAN NOT NULL DEFAULT true,
     "isDraft" BOOLEAN NOT NULL DEFAULT true,
+    "competition" TEXT NOT NULL DEFAULT 'workshop',
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
   );`,
 
@@ -49,10 +64,43 @@ const DDL_STATEMENTS = [
     "userId" TEXT NOT NULL,
     "challengeId" TEXT NOT NULL,
     "solvedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "points" INTEGER,
+    "basePoints" INTEGER,
+    "speedBonus" INTEGER,
+    "firstBloodBonus" INTEGER,
+    "timeTakenSeconds" INTEGER,
+    "isFirstBlood" BOOLEAN NOT NULL DEFAULT false,
+    "teamId" TEXT,
+    CONSTRAINT "Solve_teamId_fkey" FOREIGN KEY ("teamId") REFERENCES "Team" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT "Solve_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT "Solve_challengeId_fkey" FOREIGN KEY ("challengeId") REFERENCES "Challenge" ("id") ON DELETE CASCADE ON UPDATE CASCADE
   );`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS "Solve_userId_challengeId_key" ON "Solve"("userId", "challengeId");`
+  `CREATE UNIQUE INDEX IF NOT EXISTS "Solve_userId_challengeId_key" ON "Solve"("userId", "challengeId");`,
+
+  `CREATE TABLE IF NOT EXISTS "ChallengeStart" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "userId" TEXT NOT NULL,
+    "challengeId" TEXT NOT NULL,
+    "startedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "ChallengeStart_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT "ChallengeStart_challengeId_fkey" FOREIGN KEY ("challengeId") REFERENCES "Challenge" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+  );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "ChallengeStart_userId_challengeId_key" ON "ChallengeStart"("userId", "challengeId");`,
+];
+
+// Columns added after the first release. Older databases get them via ALTER TABLE;
+// "duplicate column" errors on up-to-date databases are expected and ignored.
+const COLUMN_UPGRADES = [
+  `ALTER TABLE "User" ADD COLUMN "teamId" TEXT;`,
+  `ALTER TABLE "User" ADD COLUMN "isCaptain" BOOLEAN NOT NULL DEFAULT false;`,
+  `ALTER TABLE "Challenge" ADD COLUMN "competition" TEXT NOT NULL DEFAULT 'workshop';`,
+  `ALTER TABLE "Solve" ADD COLUMN "points" INTEGER;`,
+  `ALTER TABLE "Solve" ADD COLUMN "basePoints" INTEGER;`,
+  `ALTER TABLE "Solve" ADD COLUMN "speedBonus" INTEGER;`,
+  `ALTER TABLE "Solve" ADD COLUMN "firstBloodBonus" INTEGER;`,
+  `ALTER TABLE "Solve" ADD COLUMN "timeTakenSeconds" INTEGER;`,
+  `ALTER TABLE "Solve" ADD COLUMN "isFirstBlood" BOOLEAN NOT NULL DEFAULT false;`,
+  `ALTER TABLE "Solve" ADD COLUMN "teamId" TEXT;`,
 ];
 
 async function runAutoInit() {
@@ -75,6 +123,13 @@ async function runAutoInit() {
         await libsql.execute(sql);
       } catch (e: any) {
         console.warn(`DDL warning: ${e.message}`);
+      }
+    }
+    for (const sql of COLUMN_UPGRADES) {
+      try {
+        await libsql.execute(sql);
+      } catch (e: any) {
+        if (!/duplicate column/i.test(e?.message || '')) console.warn(`Column upgrade warning: ${e.message}`);
       }
     }
   }

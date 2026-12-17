@@ -15,88 +15,64 @@ export default function BrokenAuthTargetPage() {
   const [results, setResults] = useState<Array<{ id: number; title: string }> | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
 
-  const initialNotes = [
-    { id: 1, title: "Reminder: rotate the guest wifi password" },
-    { id: 2, title: "Room booking for Thursday's workshop confirmed" },
-    { id: 3, title: "Printer on 2nd floor is out of toner again" },
-    { id: 4, title: "Follow up with sponsors about swag order" },
-  ];
+  // The target's login and search run on the server (app/api/ctf-targets/broken-auth)
+  // so the flag and the admin check are not part of this page's JavaScript.
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginMessage(null);
-
-    const u = username.trim();
-    const p = password.trim();
-
-    // Emulate raw SQL query:
-    // SELECT id, username, is_admin FROM users WHERE username = '${username}' AND password = '${password}'
-    // Check if SQL injection was used to bypass admin check:
-    const isSqliBypass =
-      (u.includes("'") && (u.includes("--") || u.includes("#") || u.toLowerCase().includes("or '1'='1") || u.toLowerCase().includes("or 1=1"))) &&
-      (u.toLowerCase().startsWith("admin") || u.toLowerCase().includes("admin"));
-
-    if (isSqliBypass) {
-      setIsAdminLoggedIn(true);
-      setLoginMessage(null);
-      return;
-    }
-
-    if (u === 'admin' && p === 'Xk9#mP2$vQ8nL5wR') {
-      setIsAdminLoggedIn(true);
-      return;
-    }
-
-    if (u === 'guest' && p === 'guest123') {
-      setLoginMessage({ text: 'Welcome, guest. You are logged in, but you are not an admin.', success: true });
-      return;
-    }
-
-    if (u.includes("'") && !u.includes("--") && !u.includes("#")) {
-      setLoginMessage({ text: 'Database error: near "\'": syntax error in SQL query: SELECT id, username, is_admin FROM users WHERE username = \'' + username + '\' AND password = \'' + password + '\'', success: false });
-      return;
-    }
-
-    setLoginMessage({ text: 'Invalid username or password.', success: false });
+  const callTarget = async (payload: Record<string, unknown>) => {
+    const res = await fetch('/api/ctf-targets/broken-auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    return { status: res.status, data: await res.json() };
   };
 
-  const handleSearch = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginMessage(null);
+    setBusy(true);
+    try {
+      const { data } = await callTarget({ action: 'login', username, password });
+      if (data.admin && data.token) {
+        setAdminToken(data.token);
+        setIsAdminLoggedIn(true);
+        return;
+      }
+      setLoginMessage({ text: data.message || data.error || 'Invalid username or password.', success: !!data.success });
+    } catch {
+      setLoginMessage({ text: 'Target unreachable. Try again.', success: false });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     setSearchError(null);
 
-    const q = query.trim();
-    if (!q) {
+    if (!query.trim()) {
       setResults(null);
       return;
     }
 
-    // Emulate SQL injection on notes search:
-    // SELECT id, title FROM notes WHERE title LIKE '%${q}%'
-    // Intended payload: zzz' UNION SELECT id, title FROM secrets --
-    const lower = q.toLowerCase();
-    if (lower.includes('union') && lower.includes('select')) {
-      if (lower.includes('secrets')) {
-        // Successful UNION injection extraction!
-        setResults([
-          { id: 99, title: "ECCC{sql_injection_master}" }
-        ]);
-        return;
-      } else {
-        // UNION injection but querying wrong table
-        setSearchError('Database error: no such table in UNION query. Hint: the security review noted that administrative flags were isolated in the `secrets` table.');
-        setResults([]);
+    setBusy(true);
+    try {
+      const { data } = await callTarget({ action: 'search', query, token: adminToken });
+      if (data.expired) {
+        setIsAdminLoggedIn(false);
+        setAdminToken(null);
+        setLoginMessage({ text: data.error, success: false });
         return;
       }
+      setSearchError(data.error || null);
+      setResults(data.results ?? null);
+    } catch {
+      setSearchError('Target unreachable. Try again.');
+    } finally {
+      setBusy(false);
     }
-
-    if (q.includes("'") && !q.includes("--") && !q.includes("#")) {
-      setSearchError('Database error: unrecognized token in query: SELECT id, title FROM notes WHERE title LIKE \'%' + q + '%\'');
-      setResults([]);
-      return;
-    }
-
-    const filtered = initialNotes.filter((n) => n.title.toLowerCase().includes(q.toLowerCase()));
-    setResults(filtered);
   };
 
   return (
@@ -186,6 +162,7 @@ export default function BrokenAuthTargetPage() {
 
               <button
                 type="submit"
+                disabled={busy}
                 className="w-full py-2.5 rounded-lg bg-[#39ff8f] hover:bg-[#34e27f] text-[#04140a] font-bold text-xs uppercase tracking-wider transition-all"
               >
                 Sign in
@@ -209,7 +186,7 @@ export default function BrokenAuthTargetPage() {
                 </p>
               </div>
               <button
-                onClick={() => setIsAdminLoggedIn(false)}
+                onClick={() => { setIsAdminLoggedIn(false); setAdminToken(null); }}
                 className="text-[11px] px-2.5 py-1 rounded bg-[#1f2b33] hover:bg-[#2e3e4a] text-slate-300"
               >
                 Sign out

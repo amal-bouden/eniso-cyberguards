@@ -49,18 +49,27 @@ export interface ChallengeItem {
   isSolved?: boolean;
   competition?: string;
   files?: ChallengeFile[];
+  // Set by the API: details stay hidden until the member presses Start.
+  locked?: boolean;
+  startedAt?: string | null;
+  fileCount?: number;
+  hasTarget?: boolean;
+  hasHint?: boolean;
 }
 
 interface FlagSubmissionModalProps {
   challenge: ChallengeItem | null;
   onClose: () => void;
   onSolveSuccess: (challengeId: string, points: number, isFirstBlood: boolean) => void;
+  // Called after the server records a start, so the list can refresh its unlocked data.
+  onStarted?: (challengeId: string) => void;
 }
 
 export default function FlagSubmissionModal({
   challenge,
   onClose,
   onSolveSuccess,
+  onStarted,
 }: FlagSubmissionModalProps) {
   const [flag, setFlag] = useState('');
   const [showHint, setShowHint] = useState(false);
@@ -71,6 +80,10 @@ export default function FlagSubmissionModal({
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
   const [firstBloodTriggered, setFirstBloodTriggered] = useState(false);
   const [isStarted, setIsStarted] = useState(false);
+  // Briefing, files, target and hint returned by the server when the member presses Start
+  const [unlockedDetails, setUnlockedDetails] = useState<Partial<ChallengeItem> | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [scoringResult, setScoringResult] = useState<{
     basePoints: number;
@@ -94,6 +107,8 @@ export default function FlagSubmissionModal({
     setCopiedTarget(false);
     setDownloadedFile(null);
     setPreviewImage(null);
+    setUnlockedDetails(null);
+    setStartError(null);
 
     // If challenge is already solved, reveal everything with timer stopped
     if (challenge.isSolved) {
@@ -103,25 +118,14 @@ export default function FlagSubmissionModal({
       return;
     }
 
-    // Check localStorage to see if operative has already started this challenge earlier
-    const storageKey = `ctf_start_${challenge.id}`;
-    let savedStartTime: string | null = null;
-    try {
-      savedStartTime = localStorage.getItem(storageKey);
-    } catch {
-      // ignore
-    }
-
-    if (savedStartTime) {
-      const startMs = parseInt(savedStartTime, 10);
-      if (!isNaN(startMs) && startMs > 0) {
-        const diffSeconds = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
-        setElapsedSeconds(diffSeconds);
-        setIsStarted(true);
-        setIsTimerActive(true);
-        isTimerActiveRef.current = true;
-        return;
-      }
+    // Already started (the server recorded it): resume the timer from the server's start time.
+    if (challenge.startedAt) {
+      const startedMs = new Date(challenge.startedAt).getTime();
+      setElapsedSeconds(isNaN(startedMs) ? 0 : Math.max(0, Math.floor((Date.now() - startedMs) / 1000)));
+      setIsStarted(true);
+      setIsTimerActive(true);
+      isTimerActiveRef.current = true;
+      return;
     }
 
     // Not started yet!
@@ -129,7 +133,7 @@ export default function FlagSubmissionModal({
     setIsTimerActive(false);
     isTimerActiveRef.current = false;
     setElapsedSeconds(0);
-  }, [challenge?.id, challenge?.isSolved]);
+  }, [challenge?.id, challenge?.isSolved, challenge?.startedAt]);
 
   // Interval timer tick: only runs when active
   useEffect(() => {
@@ -146,19 +150,38 @@ export default function FlagSubmissionModal({
     };
   }, [isTimerActive]);
 
-  const handleStartChallenge = () => {
-    if (!challenge) return;
-    if (!isStarted) {
-      const now = Date.now();
-      try {
-        localStorage.setItem(`ctf_start_${challenge.id}`, now.toString());
-      } catch {
-        // ignore
+  // Ask the server to record the official start time. It answers with the unlocked
+  // briefing, files, target and hint. The on-screen timer is cosmetic: the server
+  // computes the speed bonus from its own start time.
+  const handleStartChallenge = async () => {
+    if (!challenge || isStarted || starting) return;
+    setStarting(true);
+    setStartError(null);
+    try {
+      const res = await fetch('/api/challenges/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ challengeId: challenge.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStartError(res.status === 401 ? 'Log in to start this challenge.' : data.error || 'Could not start the challenge.');
+        return;
       }
-      setElapsedSeconds(0);
+      if (data.challenge) setUnlockedDetails(data.challenge);
+      onStarted?.(challenge.id);
+      const startedMs = new Date(data.startedAt).getTime();
+      const serverNowMs = new Date(data.serverNow).getTime();
+      setElapsedSeconds(
+        !isNaN(startedMs) && !isNaN(serverNowMs) ? Math.max(0, Math.floor((serverNowMs - startedMs) / 1000)) : 0
+      );
       setIsStarted(true);
       setIsTimerActive(true);
       isTimerActiveRef.current = true;
+    } catch {
+      setStartError('Could not reach the server. Try again.');
+    } finally {
+      setStarting(false);
     }
   };
 
@@ -174,6 +197,9 @@ export default function FlagSubmissionModal({
 
   if (!challenge) return null;
 
+  // The challenge as shown: list data plus anything unlocked by pressing Start.
+  const view: ChallengeItem = unlockedDetails ? { ...challenge, ...unlockedDetails } : challenge;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!flag.trim()) return;
@@ -188,7 +214,6 @@ export default function FlagSubmissionModal({
         body: JSON.stringify({
           challengeId: challenge.id,
           flag: flag.trim(),
-          elapsedSeconds,
         }),
       });
 
@@ -234,8 +259,8 @@ export default function FlagSubmissionModal({
   };
 
   const handleCopyTarget = () => {
-    if (challenge.instanceUrl) {
-      navigator.clipboard.writeText(challenge.instanceUrl);
+    if (view.instanceUrl) {
+      navigator.clipboard.writeText(view.instanceUrl);
       setCopiedTarget(true);
       setTimeout(() => setCopiedTarget(false), 2000);
     }
@@ -388,7 +413,13 @@ export default function FlagSubmissionModal({
           </div>
 
           <div className="p-4 sm:p-5 rounded-xl bg-[#040711]/85 border border-[#172447] text-xs sm:text-[13px] text-slate-200 leading-relaxed font-sans whitespace-pre-wrap select-text shadow-inner">
-            {challenge.description}
+            {view.locked ? (
+              <span className="text-slate-500 italic">
+                The mission briefing is hidden until you press Start Challenge. Your speed bonus clock starts at that moment.
+              </span>
+            ) : (
+              view.description
+            )}
           </div>
         </div>
 
@@ -407,11 +438,13 @@ export default function FlagSubmissionModal({
                 <p className="text-[11px] text-slate-400 font-sans truncate mt-0.5">
                   Click Start Challenge to activate the resolution stopwatch and unlock resources.
                 </p>
+                {startError && <p className="text-[11px] text-rose-400 font-sans mt-1">{startError}</p>}
               </div>
             </div>
             <button
               type="button"
               onClick={handleStartChallenge}
+              disabled={starting}
               className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-mono-code font-semibold text-xs transition-all flex items-center gap-2 shrink-0 shadow-sm active:scale-95"
             >
               <Play className="w-3.5 h-3.5 fill-white" />
@@ -421,7 +454,7 @@ export default function FlagSubmissionModal({
         )}
 
         {/* Operational Target Environment (Only when started or solved AND challenge has an active instanceUrl) */}
-        {(isStarted || challenge.isSolved) && challenge.instanceUrl && (
+        {(isStarted || challenge.isSolved) && view.instanceUrl && (
           <div className="p-4 rounded-xl bg-[#040711] border border-[#172447] space-y-2 shadow-inner">
             <div className="flex items-center justify-between text-xs font-mono-code">
               <span className="text-slate-300 flex items-center gap-1.5 font-bold tracking-wider">
@@ -435,14 +468,14 @@ export default function FlagSubmissionModal({
 
             <div className="flex items-center gap-2 pt-0.5">
               <code className="flex-1 px-3 py-2 rounded-lg bg-[#0a1024] border border-[#172447] text-xs font-mono-code text-slate-200 truncate select-all">
-                {challenge.instanceUrl}
+                {view.instanceUrl}
               </code>
 
-              {challenge.instanceUrl.startsWith('http://') ||
-              challenge.instanceUrl.startsWith('https://') ||
-              challenge.instanceUrl.startsWith('/') ? (
+              {view.instanceUrl.startsWith('http://') ||
+              view.instanceUrl.startsWith('https://') ||
+              view.instanceUrl.startsWith('/') ? (
                 <a
-                  href={challenge.instanceUrl}
+                  href={view.instanceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-mono-code text-xs font-semibold transition-all flex items-center gap-1.5 shrink-0 shadow-sm"
@@ -464,7 +497,7 @@ export default function FlagSubmissionModal({
         )}
 
         {/* CHALLENGE ARTIFACTS / DOWNLOADABLE FILES SECTION */}
-        {challenge.files && challenge.files.length > 0 && (
+        {(view.fileCount ?? view.files?.length ?? 0) > 0 && (
           !isStarted && !challenge.isSolved ? (
             /* Clean locked indicator before starting */
             <div className="p-3.5 rounded-xl bg-[#040711] border border-[#172447] flex items-center gap-3 shadow-inner">
@@ -472,7 +505,7 @@ export default function FlagSubmissionModal({
                 <Lock className="w-4 h-4 text-amber-400/90" />
               </div>
               <div className="text-xs font-mono-code text-slate-300">
-                <span className="font-semibold text-white">{challenge.files.length} {challenge.files.length === 1 ? 'file' : 'files'} attached</span>
+                <span className="font-semibold text-white">{view.fileCount ?? 0} {view.fileCount === 1 ? 'file' : 'files'} attached</span>
                 <span className="text-slate-500 ml-2">— Start challenge above to unlock artifacts</span>
               </div>
             </div>
@@ -486,7 +519,7 @@ export default function FlagSubmissionModal({
                     CHALLENGE ARTIFACTS & FILES
                   </span>
                   <span className="text-[10px] px-2 py-0.2 rounded-full font-mono-code bg-blue-950 text-blue-300 border border-blue-800/60 font-semibold">
-                    {challenge.files.length} {challenge.files.length === 1 ? 'FILE' : 'FILES'}
+                    {view.files?.length ?? 0} {view.files?.length === 1 ? 'FILE' : 'FILES'}
                   </span>
                 </div>
                 <span className="text-[10px] font-mono-code text-slate-400 hidden sm:inline">
@@ -495,7 +528,7 @@ export default function FlagSubmissionModal({
               </div>
 
               <div className="space-y-2.5 pt-1">
-                {challenge.files.map((file, idx) => {
+                {(view.files ?? []).map((file, idx) => {
                   const isDownloaded = downloadedFile === file.name;
                   const isPreviewOpen = previewImage === file.path;
 
@@ -596,7 +629,7 @@ export default function FlagSubmissionModal({
         )}
 
         {/* Tactical Hint Accordion */}
-        {challenge.hint && (
+        {(view.hint || view.hasHint) && (
           !isStarted && !challenge.isSolved ? (
             <div className="flex items-center gap-2 text-xs font-mono-code text-slate-500 p-2.5 rounded-lg bg-[#040711]/50 border border-[#172447]">
               <Lock className="w-3.5 h-3.5 text-slate-500" />
@@ -616,7 +649,7 @@ export default function FlagSubmissionModal({
               {showHint && (
                 <div className="p-3.5 rounded-xl bg-[#040711]/90 border border-amber-900/40 text-xs font-mono-code text-amber-200/90 whitespace-pre-line leading-relaxed shadow-sm flex items-start gap-2.5">
                   <Lightbulb className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                  <span>{challenge.hint}</span>
+                  <span>{view.hint}</span>
                 </div>
               )}
             </div>

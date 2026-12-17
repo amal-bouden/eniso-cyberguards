@@ -3,6 +3,48 @@ import crypto from 'crypto';
 const JWT_SECRET = process.env.JWT_SECRET || 'eniso_cyberguards_spartan_secret_jwt_2026_key_987654';
 
 /**
+ * HMAC secret for session tokens (same behaviour as before: JWT_SECRET or the built-in default).
+ */
+export function getJwtSecret(): string {
+  return JWT_SECRET;
+}
+
+/**
+ * Sign / verify small HMAC tokens for other purposes (e.g. CTF target sessions).
+ * The purpose string keeps these tokens from being usable as platform sessions.
+ */
+export function signPurposeToken(purpose: string, data: Record<string, unknown>, ttlSeconds = 3600): string {
+  const body = Buffer.from(JSON.stringify({ ...data, p: purpose, exp: Math.floor(Date.now() / 1000) + ttlSeconds })).toString('base64url');
+  const sig = crypto.createHmac('sha256', getJwtSecret()).update(`${purpose}.${body}`).digest('base64url');
+  return `${body}.${sig}`;
+}
+
+export function verifyPurposeToken(purpose: string, token: string): Record<string, unknown> | null {
+  try {
+    const [body, sig] = String(token).split('.');
+    if (!body || !sig) return null;
+    const expected = crypto.createHmac('sha256', getJwtSecret()).update(`${purpose}.${body}`).digest('base64url');
+    const a = Buffer.from(sig);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    const data = JSON.parse(Buffer.from(body, 'base64url').toString('utf-8'));
+    if (data.p !== purpose || typeof data.exp !== 'number' || data.exp < Math.floor(Date.now() / 1000)) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Constant-time string comparison (for setup codes and similar secrets).
+ */
+export function safeEqual(a: string, b: string): boolean {
+  const ha = crypto.createHash('sha256').update(String(a)).digest();
+  const hb = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(ha, hb);
+}
+
+/**
  * Generate salt for flag or password hashing
  */
 export function generateSalt(length = 16): string {
@@ -59,7 +101,7 @@ export function signSession(payload: Omit<SessionPayload, 'exp'>, expiresInDays 
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const body = Buffer.from(JSON.stringify(fullPayload)).toString('base64url');
   const signature = crypto
-    .createHmac('sha256', JWT_SECRET)
+    .createHmac('sha256', getJwtSecret())
     .update(`${header}.${body}`)
     .digest('base64url');
 
@@ -76,7 +118,7 @@ export function verifySession(token: string): SessionPayload | null {
 
     const [header, body, signature] = parts;
     const expectedSig = crypto
-      .createHmac('sha256', JWT_SECRET)
+      .createHmac('sha256', getJwtSecret())
       .update(`${header}.${body}`)
       .digest('base64url');
 

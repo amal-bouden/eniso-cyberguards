@@ -212,7 +212,6 @@ console.log(forged);
   // Here it's intentionally visible to show participants the flaw isn't about guessing the secret.
   const SECRET = "CyberGuards2024!";  // visible on purpose — the alg:none bug bypasses this entirely
 
-  const FLAG = "ECCC{alg_n0ne_byp4ss}";
 
   function b64urlEncode(str) {
     return btoa(unescape(encodeURIComponent(str)))
@@ -283,8 +282,27 @@ console.log(forged);
       // No signature check — just trust the payload!
       if (payload.role === "admin") {
         result.className = 'result-granted';
-        result.innerHTML = `✅ <strong>Access granted!</strong> Welcome, admin.<br><br>
-          🚩 Flag: <span class="flag-value">${FLAG}</span>`;
+        result.textContent = 'Checking token with the portal server...';
+        // The flag lives on the server: it re-checks the same token and only then returns it.
+        fetch('/api/ctf-targets/secure-portal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: token })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data.flag) {
+              result.innerHTML = '✅ <strong>Access granted!</strong> Welcome, admin.<br><br>🚩 Flag: <span class="flag-value"></span>';
+              result.querySelector('.flag-value').textContent = data.flag;
+            } else {
+              result.className = 'result-denied';
+              result.textContent = '⛔ ' + (data.error || 'Access denied.');
+            }
+          })
+          .catch(function () {
+            result.className = 'result-denied';
+            result.textContent = '⛔ Could not reach the portal server.';
+          });
       } else {
         result.className = 'result-denied';
         result.textContent = `⛔ Access denied — your role is "${payload.role}", admin required.`;

@@ -15,6 +15,7 @@ interface Challenge {
   instanceUrl?: string | null;
   isPerUserInstance?: boolean;
   isDraft: boolean;
+  competition?: string;
   solveCount: number;
 }
 
@@ -68,6 +69,7 @@ export default function AdminPage() {
   const [chInstanceUrl, setChInstanceUrl] = useState('');
   const [chIsPerUserInstance, setChIsPerUserInstance] = useState(true);
   const [chIsDraft, setChIsDraft] = useState(true);
+  const [chCompetition, setChCompetition] = useState('workshop');
 
   // Invite Code Form state
   const [invCode, setInvCode] = useState('');
@@ -124,6 +126,7 @@ export default function AdminPage() {
     setChInstanceUrl('');
     setChIsPerUserInstance(true);
     setChIsDraft(true);
+    setChCompetition('workshop');
     setShowChallengeModal(true);
   };
 
@@ -138,6 +141,7 @@ export default function AdminPage() {
     setChInstanceUrl(ch.instanceUrl || '');
     setChIsPerUserInstance(ch.isPerUserInstance !== undefined ? ch.isPerUserInstance : true);
     setChIsDraft(ch.isDraft);
+    setChCompetition(ch.competition || 'workshop');
     setShowChallengeModal(true);
   };
 
@@ -155,6 +159,7 @@ export default function AdminPage() {
         instanceUrl: chInstanceUrl,
         isPerUserInstance: chIsPerUserInstance,
         isDraft: chIsDraft,
+        competition: chCompetition,
       };
 
       const method = editingChallenge ? 'PATCH' : 'POST';
@@ -837,6 +842,18 @@ export default function AdminPage() {
               </div>
 
               <div className="space-y-1">
+                <label className="text-slate-300">COMPETITION</label>
+                <select
+                  value={chCompetition}
+                  onChange={(e) => setChCompetition(e.target.value)}
+                  className="w-full bg-[#05070B] border border-[#1E293B] rounded px-3 py-2 text-white outline-none"
+                >
+                  <option value="workshop">Workshop (individual)</option>
+                  <option value="gh0st-medal">Gh0st Medal (team scoring)</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
                 <label className="text-slate-300">TACTICAL HINT (OPTIONAL)</label>
                 <input
                   type="text"
@@ -1087,7 +1104,7 @@ export default function AdminPage() {
           <div className="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 space-y-2">
             <p className="text-xs font-mono-cyber font-bold text-zinc-400 tracking-wider">EXPECTED JSON FORMAT</p>
             <pre className="text-[11px] font-mono-code text-zinc-300 overflow-x-auto leading-relaxed">{
-`[\n  {\n    "title": "My Challenge",\n    "category": "Web",\n    "description": "Find the flag...",\n    "points": 150,\n    "flag": "ECCC{my_flag_here}",\n    "hint": "Optional hint text",\n    "instanceUrl": "https://chall.example.com",\n    "isPerUserInstance": false,\n    "isDraft": false\n  }\n]`
+`[\n  {\n    "title": "My Challenge",\n    "category": "Web",\n    "description": "Find the flag...",\n    "points": 150,\n    "flag": "ECCC{my_flag_here}",\n    "hint": "Optional hint text",\n    "instanceUrl": "https://chall.example.com",\n    "isPerUserInstance": false,\n    "isDraft": false,\n    "competition": "workshop"\n  }\n]`
             }</pre>
           </div>
         </div>

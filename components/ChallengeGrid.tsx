@@ -8,6 +8,7 @@ interface ChallengeGridProps {
   challenges: ChallengeItem[];
   userRole?: 'MEMBER' | 'ADMIN';
   onChallengeSolved?: () => void;
+  onChallengeStarted?: () => void;
 }
 
 const CATEGORIES = [
@@ -39,6 +40,7 @@ export default function ChallengeGrid({
   challenges,
   userRole,
   onChallengeSolved,
+  onChallengeStarted,
 }: ChallengeGridProps) {
   const [selectedCompetition, setSelectedCompetition] = useState<'gh0st-medal' | 'workshop' | 'all'>('gh0st-medal');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
@@ -180,14 +182,14 @@ export default function ChallengeGrid({
                     <span className={`px-2 py-0.5 rounded text-[10px] font-mono-code font-semibold tracking-wider border ${catColor}`}>
                       {ch.category.toUpperCase()}
                     </span>
-                    {ch.instanceUrl && (
+                    {(ch.instanceUrl || ch.hasTarget) && (
                       <span className="px-1.5 py-0.5 rounded text-[9px] font-mono-code font-bold tracking-wider bg-emerald-950/80 text-emerald-400 border border-emerald-800/60 flex items-center gap-1">
                         <Server className="w-2.5 h-2.5" /> DEDICATED
                       </span>
                     )}
-                    {ch.files && ch.files.length > 0 && (
+                    {(ch.fileCount ?? ch.files?.length ?? 0) > 0 && (
                       <span className="px-1.5 py-0.5 rounded text-[9px] font-mono-code font-bold tracking-wider bg-blue-950/80 text-blue-300 border border-blue-800/60 flex items-center gap-1">
-                        <FolderDown className="w-2.5 h-2.5 text-blue-400" /> {ch.files.length} {ch.files.length === 1 ? 'FILE' : 'FILES'}
+                        <FolderDown className="w-2.5 h-2.5 text-blue-400" /> {ch.fileCount ?? ch.files?.length ?? 0} {(ch.fileCount ?? ch.files?.length) === 1 ? 'FILE' : 'FILES'}
                       </span>
                     )}
                   </div>
@@ -220,7 +222,7 @@ export default function ChallengeGrid({
                     </div>
                   </div>
                   <p className="text-xs text-slate-400 line-clamp-2 font-sans leading-relaxed">
-                    {ch.description}
+                    {ch.locked ? 'Briefing hidden until you start this challenge.' : ch.description}
                   </p>
                 </div>
 
@@ -249,6 +251,7 @@ export default function ChallengeGrid({
           challenge={activeChallenge}
           onClose={() => setActiveChallenge(null)}
           onSolveSuccess={handleSolveSuccess}
+          onStarted={() => onChallengeStarted?.()}
         />
       )}
     </div>

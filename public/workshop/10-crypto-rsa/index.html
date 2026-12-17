@@ -183,10 +183,16 @@ else:
 </div>
 
 <script>
-  function checkFlag() {
+  // Only a SHA-256 of the flag is shipped to the browser, never the flag itself.
+  const FLAG_SHA256 = '347d867488856895481baad3b024c3aea0cdb0217263f48f5c9ea463abadd682';
+  async function sha256Hex(text) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  async function checkFlag() {
     const val = document.getElementById('flag-field').value.trim();
     const res = document.getElementById('flag-result');
-    if (val === 'ECCC{cube_root_wins}') {
+    if ((await sha256Hex(val)) === FLAG_SHA256) {
       res.innerHTML = '<span class="correct">✅ Correct! Well done — that\'s the small-exponent RSA attack.</span>';
     } else {
       res.innerHTML = '<span class="wrong">❌ Incorrect flag. Keep trying!</span>';

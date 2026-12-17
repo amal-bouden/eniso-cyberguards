@@ -204,6 +204,27 @@ export async function POST(
     return response;
   }
 
+  // VERIFY INVITE CODE (used by the landing page before redirecting to /register)
+  if (action === 'verify-invite') {
+    const rl = checkRateLimit(`verify-invite:${ip}`, 10, 60000);
+    if (!rl.allowed) {
+      return NextResponse.json({ valid: false, message: 'Too many attempts. Please wait a minute.' }, { status: 429 });
+    }
+    try {
+      const { code } = await req.json();
+      const record = code
+        ? await prisma.inviteCode.findUnique({ where: { code: String(code).trim().toUpperCase() } })
+        : null;
+      const valid =
+        !!record &&
+        !(record.maxUses > 0 && record.uses >= record.maxUses) &&
+        !(record.expiresAt && new Date(record.expiresAt) < new Date());
+      return NextResponse.json({ valid, message: valid ? undefined : 'Invalid or exhausted invite code.' });
+    } catch {
+      return NextResponse.json({ valid: false, message: 'Invalid request.' }, { status: 400 });
+    }
+  }
+
   // 4. SETUP ADMIN (One-time setup code)
   if (action === 'setup-admin') {
     try {

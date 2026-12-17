@@ -187,7 +187,6 @@ export async function GET() {
       return {
         id: team.id,
         name: team.name,
-        code: team.code,
         captainId: team.captainId,
         solvedCount: validSolves.length,
         totalPoints,

@@ -30,8 +30,9 @@ export default function ChallengesPage() {
     }
   };
 
-  const fetchChallenges = async () => {
-    setLoading(true);
+  // silent: refresh the list in place without the loading screen (keeps an open modal mounted)
+  const fetchChallenges = async (silent = false) => {
+    if (!silent) setLoading(true);
     setHasError(false);
     try {
       const res = await fetch('/api/challenges');
@@ -76,7 +77,7 @@ export default function ChallengesPage() {
 
           <div className="flex items-center gap-3">
             <button
-              onClick={fetchChallenges}
+              onClick={() => fetchChallenges()}
               className="px-3.5 py-1.5 rounded-lg bg-[#131c2e] border border-[#1e293b] hover:border-[#334155] text-slate-300 hover:text-white text-xs font-mono-code flex items-center gap-2 transition-all shadow-sm"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-blue-400' : ''}`} />
@@ -86,7 +87,7 @@ export default function ChallengesPage() {
         </div>
 
         {/* Squad / Team Management Bar */}
-        <TeamBar onTeamUpdated={fetchChallenges} />
+        <TeamBar onTeamUpdated={() => fetchChallenges()} />
 
         {/* Loading State */}
         {loading && challenges.length === 0 ? (
@@ -100,7 +101,8 @@ export default function ChallengesPage() {
           <ChallengeGrid
             challenges={challenges}
             userRole={userRole}
-            onChallengeSolved={fetchChallenges}
+            onChallengeSolved={() => fetchChallenges()}
+            onChallengeStarted={() => fetchChallenges(true)}
           />
         )}
       </main>
